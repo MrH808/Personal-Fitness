@@ -28,9 +28,9 @@ function FloatingBars() {
       <div className="floating">
         <div className="rest-bar">
           <div className="row between">
-            <button onClick={() => restTimer.add(-15)}>-15</button>
-            <div className="center"><div className="tiny muted">Rest</div><div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{fmtClock(left)}</div></div>
-            <button onClick={() => restTimer.add(15)}>+15</button>
+            <button className="round-btn" style={{ width: 48 }} onClick={() => restTimer.add(-15)}>-15</button>
+            <div className="center"><div className="tiny muted">Rest</div><div style={{ fontSize: '1.6rem', fontWeight: 700, letterSpacing: '-0.03em' }}>{fmtClock(left)}</div></div>
+            <button className="round-btn" style={{ width: 48 }} onClick={() => restTimer.add(15)}>+15</button>
             <button className="primary" onClick={() => restTimer.skip()}>Skip</button>
           </div>
           <div className="rest-progress"><div style={{ width: `${Math.max(0, Math.min(100, (left / rest.total) * 100))}%` }} /></div>
@@ -43,7 +43,7 @@ function FloatingBars() {
       <div className="floating">
         <div className="resume-bar" onClick={() => nav('/workout')} style={{ cursor: 'pointer' }}>
           <div><div style={{ fontWeight: 700 }}>{active.name}</div><div className="small">{fmtClock(workoutDuration(active))}{active.pausedAt ? ' · paused' : ''} · tap to open</div></div>
-          <span>›</span>
+          <span className="icon-circle" style={{ background: '#0b0b0e', color: 'var(--text)', borderColor: '#0b0b0e' }}>›</span>
         </div>
       </div>
     )
@@ -70,11 +70,11 @@ export default function App() {
       <FloatingBars />
       <nav className="nav">
         <div className="nav-inner">
-          <NavLink to="/" end><IconDumbbell />Workout</NavLink>
-          <NavLink to="/history"><IconHistory />History</NavLink>
-          <NavLink to="/exercises"><IconList />Exercises</NavLink>
-          <NavLink to="/progress"><IconChart />Progress</NavLink>
-          <NavLink to="/settings"><IconSettings />Settings</NavLink>
+          <NavLink to="/" end aria-label="Workout" title="Workout"><IconDumbbell /><span className="lbl">Workout</span></NavLink>
+          <NavLink to="/history" aria-label="History" title="History"><IconHistory /><span className="lbl">History</span></NavLink>
+          <NavLink to="/exercises" aria-label="Exercises" title="Exercises"><IconList /><span className="lbl">Exercises</span></NavLink>
+          <NavLink to="/progress" aria-label="Progress" title="Progress"><IconChart /><span className="lbl">Progress</span></NavLink>
+          <NavLink to="/settings" aria-label="Settings" title="Settings"><IconSettings /><span className="lbl">Settings</span></NavLink>
         </div>
       </nav>
     </HashRouter>

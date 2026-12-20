@@ -80,12 +80,12 @@ function Calendar({ workouts, selected, onSelect }: { workouts: Workout[]; selec
   return (
     <div className="card">
       <div className="row between" style={{ marginBottom: 8 }}>
-        <button className="ghost" aria-label="Previous month" onClick={() => setMonth(new Date(y, m - 1, 1))}>‹</button>
+        <button className="round-btn" aria-label="Previous month" onClick={() => setMonth(new Date(y, m - 1, 1))}>‹</button>
         <div className="center">
           <strong>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</strong>
           <div className="tiny muted">{total} workout{total === 1 ? '' : 's'}</div>
         </div>
-        <button className="ghost" aria-label="Next month" onClick={() => setMonth(new Date(y, m + 1, 1))}>›</button>
+        <button className="round-btn" aria-label="Next month" onClick={() => setMonth(new Date(y, m + 1, 1))}>›</button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, textAlign: 'center' }}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <div key={i} className="tiny muted">{d}</div>)}
@@ -100,9 +100,9 @@ function Calendar({ workouts, selected, onSelect }: { workouts: Workout[]; selec
               key={i}
               onClick={() => onSelect(isSel ? null : t)}
               style={{
-                padding: 0, height: 38, borderRadius: 10, fontSize: '0.85rem',
-                background: n ? 'var(--accent)' : 'transparent', color: n ? 'white' : 'var(--text)',
-                border: isSel ? '2px solid white' : isToday ? '2px solid var(--accent2)' : '1px solid transparent',
+                padding: 0, height: 40, width: 40, margin: '0 auto', borderRadius: '50%', fontSize: '0.85rem',
+                background: n ? 'var(--accent)' : 'transparent', color: n ? 'var(--accent-ink)' : 'var(--text)',
+                border: isSel ? '2px solid var(--text)' : isToday ? '2px solid var(--muted)' : '1px solid transparent',
               }}
             >
               {d}

@@ -12,12 +12,12 @@ export function MuscleMap({ primary, secondary = [] }: { primary: MuscleName[]; 
     { name: 'secondary', muscles: toModel(secondary.filter((s) => !primary.includes(s))), frequency: 1 },
     { name: 'primary', muscles: toModel(primary), frequency: 3 },
   ]
-  const colors = ['#1d4f91', '#2f6fc4', '#60a5fa']
+  const colors = ['#5a4fa0', '#8a7be0', '#a898ff']
   return (
     <div>
       <div className="body-maps">
-        <div><Model data={data} type="anterior" bodyColor="#3a3f47" highlightedColors={colors} /></div>
-        <div><Model data={data} type="posterior" bodyColor="#3a3f47" highlightedColors={colors} /></div>
+        <div><Model data={data} type="anterior" bodyColor="#2e2e38" highlightedColors={colors} /></div>
+        <div><Model data={data} type="posterior" bodyColor="#2e2e38" highlightedColors={colors} /></div>
       </div>
       <div className="center small muted" style={{ marginTop: 6 }}>
         <span className="legend-dot" style={{ background: colors[2] }} />Primary
@@ -34,15 +34,15 @@ export function MuscleHeatMap({ values }: { values: Partial<Record<MuscleName, n
   for (const [m, v] of Object.entries(values))
     for (const r of MUSCLE_MAP[m as MuscleName] ?? []) perRegion.set(r, (perRegion.get(r) ?? 0) + (v ?? 0))
   const max = Math.max(1, ...perRegion.values())
-  const shades = ['#1e3a5f', '#1d4f91', '#2563eb', '#3b82f6', '#93c5fd']
+  const shades = ['#3a3466', '#564b9c', '#7b6cd6', '#a898ff', '#ddd6ff']
   const data: ModelData[] = [...perRegion.entries()]
     .filter(([, v]) => v > 0)
     .map(([r, v]) => ({ name: r, muscles: [r] as never[], frequency: Math.max(1, Math.ceil((v / max) * 5)) }))
   return (
     <div>
       <div className="body-maps">
-        <div><Model data={data} type="anterior" bodyColor="#3a3f47" highlightedColors={shades} /></div>
-        <div><Model data={data} type="posterior" bodyColor="#3a3f47" highlightedColors={shades} /></div>
+        <div><Model data={data} type="anterior" bodyColor="#2e2e38" highlightedColors={shades} /></div>
+        <div><Model data={data} type="posterior" bodyColor="#2e2e38" highlightedColors={shades} /></div>
       </div>
       <div className="center tiny muted" style={{ marginTop: 6 }}>
         Less {shades.map((c) => <span key={c} className="legend-dot" style={{ background: c }} />)} More

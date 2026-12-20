@@ -28,6 +28,9 @@ export default function SettingsPage() {
         <label className="field"><span>Default rest timer (seconds)</span>
           <NumInput decimal={false} value={settings.defaultRestSec} onChange={(v) => v != null && save('settings', { ...settings, defaultRestSec: v })} />
         </label>
+        <label className="field"><span>Weekly goal (workouts per week)</span>
+          <NumInput decimal={false} value={settings.weeklyGoal ?? 3} onChange={(v) => v != null && v > 0 && v <= 14 && save('settings', { ...settings, weeklyGoal: v })} />
+        </label>
         <label className="field"><span>Body weight ({settings.unit}), used for bodyweight exercise volume</span>
           <NumInput value={toDisplayWeight(settings.bodyweightKg, settings)} onChange={(v) => save('settings', { ...settings, bodyweightKg: fromDisplayWeight(v, settings) })} />
         </label>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { CardHead } from '../components/CardHead'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Bars, TrendLine } from '../components/Charts'
 import { ExerciseDemo } from '../components/ExerciseImage'
@@ -45,7 +46,7 @@ export default function ExerciseDetail() {
         <div className="stack">
           <ExerciseDemo ex={ex} />
           <div className="card">
-            <h3>Muscles</h3>
+            <CardHead icon="body">Muscles</CardHead>
             <MuscleMap primary={ex.primaryMuscles} secondary={ex.secondaryMuscles} />
             <div className="small" style={{ marginTop: 8 }}>
               <div><span className="muted">Primary: </span>{titleCase(ex.primaryMuscles.join(', ') || '-')}</div>
@@ -55,7 +56,7 @@ export default function ExerciseDetail() {
 
           {hist.length > 0 && (
             <div className="card">
-              <h3>Personal records</h3>
+              <CardHead icon="trophy">Personal records</CardHead>
               <div className="grid2">
                 {rec.heaviest && <div className="stat"><div className="v">{fmtWeight(rec.heaviest.weight, st)}</div><div className="l">Heaviest weight</div></div>}
                 {rec.best1rm && <div className="stat"><div className="v">{fmtWeight(rec.best1rm.value, st)}</div><div className="l">Best est. 1RM</div></div>}
@@ -70,34 +71,34 @@ export default function ExerciseDetail() {
 
           {hist.length > 0 && !cardio && !timed && ex.tracking === 'weight_reps' && (
             <>
-              <div className="card"><h3>Estimated 1RM</h3>
+              <div className="card"><CardHead icon="trend">Estimated 1RM</CardHead>
                 <TrendLine unit={st.unit} data={hist.filter((h) => h.best1rm).map((h) => ({ label: short(h.at), value: toDisplayWeight(h.best1rm, st)! }))} />
               </div>
-              <div className="card"><h3>Heaviest weight per session</h3>
+              <div className="card"><CardHead icon="trend">Heaviest weight per session</CardHead>
                 <TrendLine unit={st.unit} data={hist.map((h) => ({ label: short(h.at), value: toDisplayWeight(h.maxWeight, st)! }))} />
               </div>
-              <div className="card"><h3>Session volume ({st.unit})</h3>
+              <div className="card"><CardHead icon="bars">Session volume ({st.unit})</CardHead>
                 <Bars data={hist.slice(-20).map((h) => ({ label: short(h.at), value: toDisplayWeight(h.volume, st)! }))} />
               </div>
             </>
           )}
           {hist.length > 0 && ex.tracking === 'bodyweight_reps' && (
-            <div className="card"><h3>Total reps per session</h3>
+            <div className="card"><CardHead icon="bars">Total reps per session</CardHead>
               <Bars data={hist.slice(-20).map((h) => ({ label: short(h.at), value: h.totalReps }))} />
             </div>
           )}
           {hist.length > 0 && cardio && (
             <>
-              <div className="card"><h3>Distance per session (km)</h3>
+              <div className="card"><CardHead icon="bars">Distance per session (km)</CardHead>
                 <Bars data={hist.slice(-20).map((h) => ({ label: short(h.at), value: h.distance }))} />
               </div>
-              <div className="card"><h3>Average pace (lower is faster)</h3>
+              <div className="card"><CardHead icon="trend">Average pace (lower is faster)</CardHead>
                 <TrendLine fmt={(v) => fmtClock(v)} data={hist.filter((h) => h.distance && h.duration).map((h) => ({ label: short(h.at), value: h.duration / h.distance }))} />
               </div>
             </>
           )}
           {hist.length > 0 && timed && (
-            <div className="card"><h3>Longest hold per session</h3>
+            <div className="card"><CardHead icon="clock">Longest hold per session</CardHead>
               <TrendLine fmt={(v) => fmtClock(v)} data={hist.map((h) => ({ label: short(h.at), value: Math.max(...h.sets.map((s) => s.durationSec ?? 0)) }))} />
             </div>
           )}

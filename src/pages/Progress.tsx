@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { CardHead } from '../components/CardHead'
 import { useNavigate } from 'react-router-dom'
 import { Bars, TrendLine } from '../components/Charts'
 import { MuscleHeatMap } from '../components/MuscleMap'
@@ -91,13 +92,13 @@ function Overview({ days }: { days: number }) {
         <div className="stat"><div className="v">{fmtVolume(vol, settings)}</div><div className="l">Total volume</div></div>
         <div className="stat"><div className="v">{fmtDuration(time)}</div><div className="l">Time training</div></div>
       </div>
-      <div className="card"><h3>Workouts per week</h3><Bars data={weeklySeries(days, ws.map((w) => ({ at: w.startedAt, v: 1 })))} /></div>
-      <div className="card"><h3>Volume per week ({settings.unit})</h3>
+      <div className="card"><CardHead icon="bars">Workouts per week</CardHead><Bars data={weeklySeries(days, ws.map((w) => ({ at: w.startedAt, v: 1 })))} /></div>
+      <div className="card"><CardHead icon="bars">Volume per week ({settings.unit})</CardHead>
         <Bars fmt={(v) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(Math.round(v)))} data={weeklySeries(days, ws.map((w) => ({ at: w.startedAt, v: workoutVolume(w, byId, settings.bodyweightKg) / unitDiv })))} />
       </div>
-      <div className="card"><h3>Training time per week (min)</h3><Bars data={weeklySeries(days, ws.map((w) => ({ at: w.startedAt, v: workoutDuration(w) / 60 })))} /></div>
+      <div className="card"><CardHead icon="clock">Training time per week (min)</CardHead><Bars data={weeklySeries(days, ws.map((w) => ({ at: w.startedAt, v: workoutDuration(w) / 60 })))} /></div>
       <div className="card">
-        <h3>Recent personal records</h3>
+        <CardHead icon="trophy">Recent personal records</CardHead>
         {!recentPRs.length && <div className="small muted">No new records in this period yet.</div>}
         {recentPRs.map((p) => (
           <div key={p.id} className="row between small tap" style={{ padding: '6px 0', cursor: 'pointer' }} onClick={() => nav(`/exercises/${encodeURIComponent(p.id)}`)}>
@@ -131,12 +132,12 @@ function Muscles({ days }: { days: number }) {
   return (
     <div className="stack">
       <div className="card">
-        <h3>Muscle heat map</h3>
+        <CardHead icon="body">Muscle heat map</CardHead>
         <p className="small muted" style={{ marginTop: 0 }}>Sets per muscle. Primary muscles count a full set, secondary muscles half.</p>
         <MuscleHeatMap values={sets} />
       </div>
       <div className="card">
-        <h3>Sets per muscle</h3>
+        <CardHead icon="body">Sets per muscle</CardHead>
         {rows.map((r) => (
           <div key={r.m} className="row small" style={{ padding: '4px 0' }}>
             <span style={{ width: 96 }}>{titleCase(r.m)}</span>
@@ -171,13 +172,13 @@ function ExerciseProgress({ days }: { days: number }) {
       <select value={id} onChange={(e) => setSel(e.target.value)}>
         {counts.map(([x, n]) => <option key={x} value={x}>{byId.get(x)?.name} ({n})</option>)}
       </select>
-      <div className="card"><h3>Estimated 1RM ({settings.unit})</h3>
+      <div className="card"><CardHead icon="trend">Estimated 1RM ({settings.unit})</CardHead>
         <TrendLine unit={settings.unit} data={hist.filter((h) => h.best1rm).map((h) => ({ label: short(h.at), value: toDisplayWeight(h.best1rm, settings)! }))} />
       </div>
-      <div className="card"><h3>Heaviest weight ({settings.unit})</h3>
+      <div className="card"><CardHead icon="trend">Heaviest weight ({settings.unit})</CardHead>
         <TrendLine unit={settings.unit} data={hist.map((h) => ({ label: short(h.at), value: toDisplayWeight(h.maxWeight, settings)! }))} />
       </div>
-      <div className="card"><h3>Most-trained exercises</h3>
+      <div className="card"><CardHead icon="dumbbell">Most-trained exercises</CardHead>
         {counts.slice(0, 10).map(([x, n]) => (
           <div key={x} className="row between small" style={{ padding: '3px 0' }}><span>{byId.get(x)?.name}</span><span className="muted">{n} sessions</span></div>
         ))}
@@ -207,7 +208,7 @@ function Delta({ cur, prev, fmt }: { cur: number; prev: number; fmt: (v: number)
   const d = cur - prev
   if (Math.abs(d) < 1e-9) return <div className="tiny muted">Same as last week</div>
   const up = d > 0
-  return <div className="tiny" style={{ color: up ? 'var(--good)' : 'var(--muted)' }}>{up ? '▲' : '▼'} {fmt(Math.abs(d))} vs last week</div>
+  return <div style={{ marginTop: 6 }}><span className={`delta${up ? '' : ' down'}`}>{up ? '+' : '−'}{fmt(Math.abs(d))}</span> <span className="tiny muted">vs last week</span></div>
 }
 
 function WeekView() {
@@ -234,10 +235,10 @@ function WeekView() {
 
   return (
     <div className="stack">
-      <div className="row between card" style={{ padding: 8 }}>
-        <button className="ghost" onClick={() => setOffset(offset + 1)} aria-label="Previous week">‹</button>
+      <div className="row between card" style={{ padding: 8, borderRadius: 999 }}>
+        <button className="round-btn" onClick={() => setOffset(offset + 1)} aria-label="Previous week">‹</button>
         <div className="center"><strong>{offset === 0 ? 'This week' : offset === 1 ? 'Last week' : label}</strong><div className="tiny muted">{label}</div></div>
-        <button className="ghost" disabled={offset === 0} onClick={() => setOffset(offset - 1)} aria-label="Next week">›</button>
+        <button className="round-btn" disabled={offset === 0} onClick={() => setOffset(offset - 1)} aria-label="Next week">›</button>
       </div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         {DAYS.map((d, i) => {
@@ -247,10 +248,7 @@ function WeekView() {
           return (
             <div key={d} className="center" style={{ flex: 1 }}>
               <div className="tiny muted">{d}</div>
-              <div style={{ width: 34, height: 34, margin: '4px auto 0', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: has ? 'var(--accent)' : 'var(--card2)', border: isToday ? '2px solid var(--accent2)' : '1px solid var(--line)', fontSize: '0.8rem' }}>
-                {new Date(day).getDate()}
-              </div>
+              <div className={`day-dot${has ? ' on' : ''}${isToday ? ' today' : ''}`}>{new Date(day).getDate()}</div>
             </div>
           )
         })}
@@ -262,9 +260,9 @@ function WeekView() {
         <div className="stat"><div className="v">{cur.sets}</div><div className="l">Sets</div><Delta cur={cur.sets} prev={prev.sets} fmt={(v) => String(v)} /></div>
       </div>
       {prs > 0 && <div className="card row between"><span>New personal records this week</span><span className="badge gold">🏆 {prs}</span></div>}
-      <div className="card"><h3>Muscles trained this week</h3><MuscleHeatMap values={muscleSets(ws, byId)} /></div>
+      <div className="card"><CardHead icon="body">Muscles trained this week</CardHead><MuscleHeatMap values={muscleSets(ws, byId)} /></div>
       <div className="card">
-        <h3>Workouts</h3>
+        <CardHead icon="calendar">Workouts</CardHead>
         {!ws.length && <div className="small muted">No workouts this week.</div>}
         {ws.map((w) => (
           <div key={w.id} className="row between small tap" style={{ padding: '6px 0', cursor: 'pointer', borderBottom: '1px solid var(--line)' }} onClick={() => nav(`/history/${w.id}`)}>

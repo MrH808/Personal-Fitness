@@ -97,6 +97,8 @@ export interface BodyEntry extends SyncMeta {
 export interface Settings extends SyncMeta {
   unit: 'kg' | 'lbs'
   defaultRestSec: number
+  /** workouts per week to aim for */
+  weeklyGoal?: number
   bodyweightKg?: number
 }
 
