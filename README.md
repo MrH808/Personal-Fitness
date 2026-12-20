@@ -38,7 +38,7 @@ Instead of pasting them on each device, you can add them as repository secrets `
 
 1. Push this repo to GitHub.
 2. In the repo, go to **Settings > Pages** and set **Source** to **GitHub Actions**.
-3. Every push to `main` builds and publishes the app at `https://<your-user>.github.io/<repo>/`.
+3. Every push to `main` builds and publishes the app at https://mrh808.github.io/Personal-Fitness/ (the path is case-sensitive).
 
 ## Install it
 
