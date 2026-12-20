@@ -6,9 +6,9 @@ import { save } from '../lib/db'
 import { useExercises } from '../lib/exercises'
 import { useActiveWorkout, useSettings } from '../lib/hooks'
 import { restTimer } from '../lib/restTimer'
-import { fmtClock, fmtVolume, workoutVolume } from '../lib/stats'
+import { fmtClock, fmtVolume, workoutDuration, workoutVolume } from '../lib/stats'
 import type { SetEntry, Workout } from '../lib/types'
-import { discardWorkout, finishWorkout, previousSets } from '../lib/workoutActions'
+import { discardWorkout, finishWorkout, previousSets, togglePause } from '../lib/workoutActions'
 
 export default function ActiveWorkout() {
   const active = useActiveWorkout()
@@ -60,7 +60,10 @@ export default function ActiveWorkout() {
     <div>
       <div className="row between" style={{ position: 'sticky', top: 0, background: 'var(--bg)', zIndex: 5, padding: '6px 0 10px' }}>
         <button className="ghost" onClick={() => nav('/')}>⌄ Minimize</button>
-        <button className="primary" onClick={() => setConfirm('finish')}>Finish</button>
+        <div className="row">
+          <button onClick={() => { if (!draft.pausedAt) restTimer.skip(); update(togglePause(draft)) }}>{draft.pausedAt ? '▶ Resume' : '❚❚ Pause'}</button>
+          <button className="primary" onClick={() => setConfirm('finish')}>Finish</button>
+        </div>
       </div>
       <input
         value={draft.name}
@@ -68,11 +71,17 @@ export default function ActiveWorkout() {
         style={{ fontSize: '1.3rem', fontWeight: 700, background: 'transparent', border: 'none', padding: '4px 0' }}
       />
       <div className="grid3" style={{ marginTop: 8 }}>
-        <div className="stat"><div className="v">{fmtClock((now - draft.startedAt) / 1000)}</div><div className="l">Duration</div></div>
+        <div className="stat"><div className="v" style={draft.pausedAt ? { color: 'var(--warn)' } : undefined}>{fmtClock(workoutDuration(draft, now))}</div><div className="l">{draft.pausedAt ? 'Paused' : 'Duration'}</div></div>
         <div className="stat"><div className="v">{fmtVolume(workoutVolume(draft, byId, settings.bodyweightKg), settings)}</div><div className="l">Volume</div></div>
         <div className="stat"><div className="v">{doneSets}</div><div className="l">Sets done</div></div>
       </div>
 
+      {draft.pausedAt && (
+        <div className="card row between" style={{ marginTop: 10, borderColor: 'var(--warn)' }}>
+          <span className="small">Workout paused. The timer is stopped.</span>
+          <button className="primary" onClick={() => update(togglePause(draft))}>Resume</button>
+        </div>
+      )}
       {!draft.exercises.length && <div className="empty">Get started by adding an exercise.</div>}
       <WorkoutEditor mode="live" exercises={draft.exercises} previous={prev} onChange={(exercises) => update({ ...draft, exercises })} />
 

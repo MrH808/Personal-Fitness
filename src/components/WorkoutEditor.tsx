@@ -14,6 +14,7 @@ import { Modal } from './Modal'
 
 export type EditorMode = 'live' | 'template' | 'edit'
 const TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure']
+const TYPE_LABEL: Record<SetType, string> = { normal: 'Normal set', warmup: 'Warm-up set (W)', drop: 'Drop set (D)', failure: 'Failure set (F)' }
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 
 export const newSet = (from?: SetEntry): SetEntry => ({
@@ -198,13 +199,17 @@ function SetsTable({ we, ex, mode, unit, prev, onChange, onDone }: {
             return (
               <tr key={s.uid} className={showDone && s.done ? 'done' : ''}>
                 <td>
-                  <div
-                    className={`set-num ${s.type}`}
-                    title="Tap to change set type"
-                    onClick={() => setSet(k, { ...s, type: TYPES[(TYPES.indexOf(s.type) + 1) % TYPES.length] })}
-                  >
+                  <label className={`set-num ${s.type}`} style={{ position: 'relative', display: 'block' }} title="Set type">
                     {label(s)}
-                  </div>
+                    <select
+                      aria-label="Set type"
+                      value={s.type}
+                      onChange={(e) => setSet(k, { ...s, type: e.target.value as SetType })}
+                      style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', padding: 0 }}
+                    >
+                      {TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
+                    </select>
+                  </label>
                 </td>
                 <td className="prev" onClick={() => p && setSet(k, { ...s, weight: p.weight, reps: p.reps, durationSec: p.durationSec, distanceKm: p.distanceKm })}>
                   {p ? describeSet(p, ex, st).replace(' reps', '') : '-'}

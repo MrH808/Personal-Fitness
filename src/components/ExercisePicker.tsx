@@ -1,29 +1,32 @@
 import { useMemo, useState } from 'react'
 import { titleCase, useExercises } from '../lib/exercises'
 import { MUSCLES, type Exercise } from '../lib/types'
+import { searchExercises } from '../lib/search'
 import { ExerciseThumb } from './ExerciseImage'
 import { Modal } from './Modal'
 
 export const EQUIPMENT = ['barbell', 'dumbbell', 'cable', 'machine', 'body only', 'kettlebells', 'bands', 'e-z curl bar', 'medicine ball', 'exercise ball', 'foam roll', 'other']
 
-export function useFilteredExercises(list: Exercise[], q: string, muscle: string, equipment: string) {
-  return useMemo(() => {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
-    return list.filter(
-      (e) =>
-        words.every((w) => e.name.toLowerCase().includes(w)) &&
-        (!muscle || e.primaryMuscles.includes(muscle as never) || (muscle === 'cardio' && e.category === 'cardio')) &&
-        (!equipment || e.equipment === equipment),
-    )
-  }, [list, q, muscle, equipment])
+export function useFilteredExercises(list: Exercise[], q: string, muscle: string, equipment: string, showAll = false) {
+  const visible = useMemo(() => (showAll ? list : list.filter((e) => !e.hidden)), [list, showAll])
+  return useMemo(
+    () =>
+      searchExercises(visible, q).filter(
+        (e) =>
+          (!muscle || e.primaryMuscles.includes(muscle as never) || (muscle === 'cardio' && e.category === 'cardio')) &&
+          (!equipment || e.equipment === equipment),
+      ),
+    [visible, q, muscle, equipment],
+  )
 }
 
 export function ExerciseFilters(p: {
   q: string; setQ: (s: string) => void; muscle: string; setMuscle: (s: string) => void; equipment: string; setEquipment: (s: string) => void
+  showAll: boolean; setShowAll: (b: boolean) => void
 }) {
   return (
     <div className="stack">
-      <input placeholder="Search exercises" value={p.q} onChange={(e) => p.setQ(e.target.value)} />
+      <input type="search" placeholder="Search exercises" value={p.q} onChange={(e) => p.setQ(e.target.value)} />
       <div className="grid2">
         <select value={p.muscle} onChange={(e) => p.setMuscle(e.target.value)}>
           <option value="">All muscles</option>
@@ -35,6 +38,10 @@ export function ExerciseFilters(p: {
           {EQUIPMENT.map((m) => <option key={m} value={m}>{titleCase(m)}</option>)}
         </select>
       </div>
+      <label className="row small muted" style={{ cursor: 'pointer' }}>
+        <input type="checkbox" checked={p.showAll} onChange={(e) => p.setShowAll(e.target.checked)} style={{ width: 'auto' }} />
+        Show all exercises (includes rare variations)
+      </label>
     </div>
   )
 }
@@ -45,7 +52,8 @@ export function ExercisePicker({ onPick, onClose, single }: { onPick: (ids: stri
   const [muscle, setMuscle] = useState('')
   const [equipment, setEquipment] = useState('')
   const [sel, setSel] = useState<string[]>([])
-  const filtered = useFilteredExercises(list, q, muscle, equipment)
+  const [showAll, setShowAll] = useState(false)
+  const filtered = useFilteredExercises(list, q, muscle, equipment, showAll)
   const toggle = (id: string) => {
     if (single) return onPick([id])
     setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
@@ -58,7 +66,7 @@ export function ExercisePicker({ onPick, onClose, single }: { onPick: (ids: stri
           <strong>{single ? 'Replace exercise' : 'Add exercises'}</strong>
           <span style={{ width: 70 }} />
         </div>
-        <ExerciseFilters {...{ q, setQ, muscle, setMuscle, equipment, setEquipment }} />
+        <ExerciseFilters {...{ q, setQ, muscle, setMuscle, equipment, setEquipment, showAll, setShowAll }} />
       </div>
       <div className="modal-body" style={{ paddingTop: 0 }}>
         {filtered.slice(0, 300).map((e) => (

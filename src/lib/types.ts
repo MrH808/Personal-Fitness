@@ -24,6 +24,9 @@ export interface Exercise {
   images: string[]
   tracking: TrackingType
   custom?: boolean
+  /** not in the curated list: only shown with "Show all exercises" */
+  hidden?: boolean
+  originalName?: string
 }
 
 /** Every synced record carries these fields. */
@@ -63,6 +66,10 @@ export interface Workout extends SyncMeta {
   endedAt?: number
   /** 'active' while being logged, 'done' when finished */
   status: 'active' | 'done'
+  /** when the workout was paused, if it is paused right now */
+  pausedAt?: number
+  /** total milliseconds spent paused */
+  pausedMs?: number
   notes?: string
   routineId?: string
   exercises: WorkoutExercise[]

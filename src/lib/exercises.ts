@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
 import type { Exercise, MuscleName, TrackingType } from './types'
+import { CURATED } from './curated'
 
 export const IMAGE_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/'
 
@@ -15,28 +16,6 @@ function trackingFor(e: RawExercise): TrackingType {
   return 'weight_reps'
 }
 
-// A few common cardio activities the library lacks.
-const EXTRA: Exercise[] = [
-  ['Running (Outdoor)', 'running'],
-  ['Cycling (Outdoor)', 'cycling'],
-  ['Walking', 'walking'],
-  ['Swimming', 'swimming'],
-  ['Rowing Machine', 'rowing'],
-].map(([name, key]) => ({
-  id: `x_${key}`,
-  name,
-  category: 'cardio',
-  equipment: null,
-  level: 'beginner',
-  force: null,
-  mechanic: null,
-  primaryMuscles: key === 'rowing' ? ['lats', 'quadriceps'] : key === 'swimming' ? ['lats', 'shoulders'] : ['quadriceps'],
-  secondaryMuscles: key === 'rowing' ? ['biceps', 'hamstrings', 'glutes'] : ['hamstrings', 'calves', 'glutes'],
-  instructions: [],
-  images: [],
-  tracking: 'distance_duration',
-})) as Exercise[]
-
 let cache: Exercise[] | null = null
 let pending: Promise<Exercise[]> | null = null
 
@@ -46,7 +25,10 @@ export function loadLibrary(): Promise<Exercise[]> {
     pending = fetch(`${import.meta.env.BASE_URL}exercises.json`)
       .then((r) => r.json())
       .then((raw: RawExercise[]) => {
-        cache = [...EXTRA, ...raw.map((e) => ({ ...e, tracking: trackingFor(e) }))]
+        cache = raw.map((e) => {
+          const clean = CURATED[e.id]
+          return { ...e, tracking: trackingFor(e), name: clean ?? e.name, originalName: e.name, hidden: !clean }
+        })
         return cache
       })
   }

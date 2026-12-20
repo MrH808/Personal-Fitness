@@ -42,7 +42,16 @@ export async function finishWorkout(w: Workout) {
   const exercises = w.exercises
     .map((we) => ({ ...we, sets: we.sets.filter((s) => s.done) }))
     .filter((we) => we.sets.length)
-  return save('workouts', { ...w, exercises, status: 'done', endedAt: Date.now() })
+  const now = Date.now()
+  const pausedMs = (w.pausedMs ?? 0) + (w.pausedAt ? now - w.pausedAt : 0)
+  return save('workouts', { ...w, exercises, status: 'done', endedAt: now, pausedAt: undefined, pausedMs })
+}
+
+export function togglePause(w: Workout): Workout {
+  const now = Date.now()
+  return w.pausedAt
+    ? { ...w, pausedAt: undefined, pausedMs: (w.pausedMs ?? 0) + (now - w.pausedAt) }
+    : { ...w, pausedAt: now }
 }
 
 export async function discardWorkout(w: Workout) {

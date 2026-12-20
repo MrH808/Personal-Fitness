@@ -15,7 +15,8 @@ export default function Exercises() {
   const [equipment, setEquipment] = useState('')
   const [limit, setLimit] = useState(60)
   const [creating, setCreating] = useState(false)
-  const filtered = useFilteredExercises(list, q, muscle, equipment)
+  const [showAll, setShowAll] = useState(false)
+  const filtered = useFilteredExercises(list, q, muscle, equipment, showAll)
 
   return (
     <div>
@@ -23,7 +24,7 @@ export default function Exercises() {
         <h1>Exercises</h1>
         <button className="ghost" style={{ color: 'var(--accent2)' }} onClick={() => setCreating(true)}>+ Custom</button>
       </div>
-      <ExerciseFilters {...{ q, setQ, muscle, setMuscle, equipment, setEquipment }} />
+      <ExerciseFilters {...{ q, setQ, muscle, setMuscle, equipment, setEquipment, showAll, setShowAll }} />
       <div className="small muted" style={{ margin: '10px 0 4px' }}>{loading ? 'Loading library…' : `${filtered.length} exercises`}</div>
       {filtered.slice(0, limit).map((e) => (
         <div key={e.id} className="ex-row" onClick={() => nav(`/exercises/${encodeURIComponent(e.id)}`)}>

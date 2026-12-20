@@ -2,7 +2,7 @@ import { HashRouter, NavLink, Route, Routes, useLocation, useNavigate } from 're
 import { IconChart, IconDumbbell, IconHistory, IconList, IconSettings } from './components/Icons'
 import { useActiveWorkout } from './lib/hooks'
 import { restTimer, useRestTimer } from './lib/restTimer'
-import { fmtClock } from './lib/stats'
+import { fmtClock, workoutDuration } from './lib/stats'
 import ActiveWorkout from './pages/ActiveWorkout'
 import ExerciseDetail from './pages/ExerciseDetail'
 import Exercises from './pages/Exercises'
@@ -42,7 +42,7 @@ function FloatingBars() {
     return (
       <div className="floating">
         <div className="resume-bar" onClick={() => nav('/workout')} style={{ cursor: 'pointer' }}>
-          <div><div style={{ fontWeight: 700 }}>{active.name}</div><div className="small">{fmtClock((Date.now() - active.startedAt) / 1000)} · tap to resume</div></div>
+          <div><div style={{ fontWeight: 700 }}>{active.name}</div><div className="small">{fmtClock(workoutDuration(active))}{active.pausedAt ? ' · paused' : ''} · tap to open</div></div>
           <span>›</span>
         </div>
       </div>

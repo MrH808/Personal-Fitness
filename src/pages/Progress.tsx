@@ -1,34 +1,32 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Bars, TrendLine } from '../components/Charts'
 import { MuscleHeatMap } from '../components/MuscleMap'
-import { NumInput } from '../components/inputs'
-import { db, remove, save, uid } from '../lib/db'
 import { titleCase, useExercises } from '../lib/exercises'
 import { useSettings, useWorkouts } from '../lib/hooks'
 import {
-  countsForStats, exerciseHistory, fmtDate, fmtDuration, fmtVolume, fmtWeight, fromDisplayWeight, recordsFor, toDisplayWeight,
-  weekStart, weekStreak, workoutDuration, workoutVolume,
+  countsForStats, exerciseHistory, fmtDuration, fmtVolume, fmtWeight, prsInWorkout, recordsFor, toDisplayWeight,
+  weekStart, weekStreak, workoutDuration, workoutSets, workoutVolume,
 } from '../lib/stats'
-import { MUSCLES, type BodyEntry, type MuscleName } from '../lib/types'
+import { MUSCLES, type MuscleName, type Workout } from '../lib/types'
+import type { Exercise } from '../lib/types'
 
 const RANGES = { '4w': 28, '12w': 84, '6m': 182, '1y': 365, all: 100000 } as const
 type Range = keyof typeof RANGES
 const short = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 
 export default function Progress() {
-  const [tab, setTab] = useState<'overview' | 'muscles' | 'exercises' | 'body'>('overview')
+  const [tab, setTab] = useState<'week' | 'overview' | 'muscles' | 'exercises'>('week')
   const [range, setRange] = useState<Range>('12w')
   return (
     <div>
       <h1>Progress</h1>
       <div className="tabs" style={{ marginBottom: 10 }}>
-        {(['overview', 'muscles', 'exercises', 'body'] as const).map((t) => (
+        {(['week', 'overview', 'muscles', 'exercises'] as const).map((t) => (
           <span key={t} className={`chip${tab === t ? ' on' : ''}`} style={{ cursor: 'pointer', padding: '6px 14px' }} onClick={() => setTab(t)}>{titleCase(t)}</span>
         ))}
       </div>
-      {tab !== 'body' && (
+      {tab !== 'week' && (
         <div className="tabs" style={{ marginBottom: 12 }}>
           {(Object.keys(RANGES) as Range[]).map((r) => (
             <span key={r} className={`chip${range === r ? ' on' : ''}`} style={{ cursor: 'pointer' }} onClick={() => setRange(r)}>{r === 'all' ? 'All time' : r}</span>
@@ -38,7 +36,7 @@ export default function Progress() {
       {tab === 'overview' && <Overview days={RANGES[range]} />}
       {tab === 'muscles' && <Muscles days={RANGES[range]} />}
       {tab === 'exercises' && <ExerciseProgress days={RANGES[range]} />}
-      {tab === 'body' && <Body />}
+      {tab === 'week' && <WeekView />}
     </div>
   )
 }
@@ -188,56 +186,91 @@ function ExerciseProgress({ days }: { days: number }) {
   )
 }
 
-function Body() {
+
+function muscleSets(ws: Workout[], byId: Map<string, Exercise>) {
+  const m: Partial<Record<MuscleName, number>> = {}
+  for (const w of ws)
+    for (const we of w.exercises) {
+      const ex = byId.get(we.exerciseId)
+      const n = we.sets.filter(countsForStats).length
+      ex?.primaryMuscles.forEach((x) => (m[x] = (m[x] ?? 0) + n))
+      ex?.secondaryMuscles.forEach((x) => (m[x] = (m[x] ?? 0) + n * 0.5))
+    }
+  return m
+}
+
+const DAY = 86400000
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+function Delta({ cur, prev, fmt }: { cur: number; prev: number; fmt: (v: number) => string }) {
+  if (!prev && !cur) return <div className="tiny muted">-</div>
+  const d = cur - prev
+  if (Math.abs(d) < 1e-9) return <div className="tiny muted">Same as last week</div>
+  const up = d > 0
+  return <div className="tiny" style={{ color: up ? 'var(--good)' : 'var(--muted)' }}>{up ? '▲' : '▼'} {fmt(Math.abs(d))} vs last week</div>
+}
+
+function WeekView() {
+  const all = useWorkouts() ?? []
   const settings = useSettings()
-  const entries = useLiveQuery(async () => (await db.body.orderBy('date').toArray()).filter((b) => !b.deleted), []) ?? []
-  const [draft, setDraft] = useState<Partial<BodyEntry>>({})
-  const add = async () => {
-    const e: BodyEntry = { id: uid(), date: Date.now(), updatedAt: 0, ...draft, weightKg: draft.weightKg }
-    await save('body', e)
-    if (e.weightKg) await save('settings', { ...settings, bodyweightKg: e.weightKg })
-    setDraft({})
-  }
-  const withWeight = entries.filter((e) => e.weightKg)
+  const { byId } = useExercises()
+  const nav = useNavigate()
+  const [offset, setOffset] = useState(0)
+  const s0 = weekStart(weekStart(Date.now()) - offset * 7 * DAY + DAY)
+  const end = s0 + 7 * DAY
+  const ws = all.filter((w) => w.startedAt >= s0 && w.startedAt < end).sort((a, b) => a.startedAt - b.startedAt)
+  const prevWs = all.filter((w) => w.startedAt >= s0 - 7 * DAY && w.startedAt < s0)
+  const sum = (list: Workout[]) => ({
+    n: list.length,
+    time: list.reduce((a, w) => a + workoutDuration(w), 0),
+    vol: list.reduce((a, w) => a + workoutVolume(w, byId, settings.bodyweightKg), 0),
+    sets: list.reduce((a, w) => a + workoutSets(w), 0),
+  })
+  const cur = sum(ws)
+  const prev = sum(prevWs)
+  const prs = ws.reduce((a, w) => a + prsInWorkout(w, all).length, 0)
+  const label = `${new Date(s0).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${new Date(end - DAY).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+
   return (
     <div className="stack">
-      <div className="card stack">
-        <h3>Log measurements</h3>
-        <div className="grid2">
-          <label className="field"><span>Body weight ({settings.unit})</span>
-            <NumInput value={toDisplayWeight(draft.weightKg, settings)} onChange={(v) => setDraft({ ...draft, weightKg: fromDisplayWeight(v, settings) })} />
-          </label>
-          <label className="field"><span>Body fat %</span><NumInput value={draft.bodyFatPct} onChange={(v) => setDraft({ ...draft, bodyFatPct: v })} /></label>
-          <label className="field"><span>Waist (cm)</span><NumInput value={draft.waistCm} onChange={(v) => setDraft({ ...draft, waistCm: v })} /></label>
-          <label className="field"><span>Chest (cm)</span><NumInput value={draft.chestCm} onChange={(v) => setDraft({ ...draft, chestCm: v })} /></label>
-          <label className="field"><span>Arm (cm)</span><NumInput value={draft.armCm} onChange={(v) => setDraft({ ...draft, armCm: v })} /></label>
-          <label className="field"><span>Thigh (cm)</span><NumInput value={draft.thighCm} onChange={(v) => setDraft({ ...draft, thighCm: v })} /></label>
-        </div>
-        <button className="primary block" disabled={!Object.values(draft).some((v) => v != null)} onClick={add}>Save entry</button>
+      <div className="row between card" style={{ padding: 8 }}>
+        <button className="ghost" onClick={() => setOffset(offset + 1)} aria-label="Previous week">‹</button>
+        <div className="center"><strong>{offset === 0 ? 'This week' : offset === 1 ? 'Last week' : label}</strong><div className="tiny muted">{label}</div></div>
+        <button className="ghost" disabled={offset === 0} onClick={() => setOffset(offset - 1)} aria-label="Next week">›</button>
       </div>
-      <div className="card"><h3>Body weight ({settings.unit})</h3>
-        <TrendLine unit={settings.unit} data={withWeight.map((e) => ({ label: short(e.date), value: toDisplayWeight(e.weightKg, settings)! }))} />
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        {DAYS.map((d, i) => {
+          const day = s0 + i * DAY
+          const has = ws.some((w) => w.startedAt >= day && w.startedAt < day + DAY)
+          const isToday = day === today.getTime()
+          return (
+            <div key={d} className="center" style={{ flex: 1 }}>
+              <div className="tiny muted">{d}</div>
+              <div style={{ width: 34, height: 34, margin: '4px auto 0', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: has ? 'var(--accent)' : 'var(--card2)', border: isToday ? '2px solid var(--accent2)' : '1px solid var(--line)', fontSize: '0.8rem' }}>
+                {new Date(day).getDate()}
+              </div>
+            </div>
+          )
+        })}
       </div>
-      {entries.some((e) => e.bodyFatPct) && (
-        <div className="card"><h3>Body fat (%)</h3>
-          <TrendLine unit="%" data={entries.filter((e) => e.bodyFatPct).map((e) => ({ label: short(e.date), value: e.bodyFatPct! }))} />
-        </div>
-      )}
-      {entries.some((e) => e.waistCm) && (
-        <div className="card"><h3>Waist (cm)</h3>
-          <TrendLine unit="cm" data={entries.filter((e) => e.waistCm).map((e) => ({ label: short(e.date), value: e.waistCm! }))} />
-        </div>
-      )}
+      <div className="grid2">
+        <div className="stat"><div className="v">{cur.n}</div><div className="l">Workouts</div><Delta cur={cur.n} prev={prev.n} fmt={(v) => String(v)} /></div>
+        <div className="stat"><div className="v">{fmtDuration(cur.time)}</div><div className="l">Time training</div><Delta cur={cur.time} prev={prev.time} fmt={fmtDuration} /></div>
+        <div className="stat"><div className="v">{fmtVolume(cur.vol, settings)}</div><div className="l">Volume</div><Delta cur={cur.vol} prev={prev.vol} fmt={(v) => fmtVolume(v, settings)} /></div>
+        <div className="stat"><div className="v">{cur.sets}</div><div className="l">Sets</div><Delta cur={cur.sets} prev={prev.sets} fmt={(v) => String(v)} /></div>
+      </div>
+      {prs > 0 && <div className="card row between"><span>New personal records this week</span><span className="badge gold">🏆 {prs}</span></div>}
+      <div className="card"><h3>Muscles trained this week</h3><MuscleHeatMap values={muscleSets(ws, byId)} /></div>
       <div className="card">
-        <h3>Entries</h3>
-        {!entries.length && <div className="small muted">No entries yet.</div>}
-        {[...entries].reverse().map((e) => (
-          <div key={e.id} className="row between small" style={{ padding: '5px 0', borderBottom: '1px solid var(--line)' }}>
-            <span className="muted" style={{ width: 110 }}>{fmtDate(e.date).replace(/^\w+, /, '')}</span>
-            <span className="grow">
-              {[e.weightKg && fmtWeight(e.weightKg, settings), e.bodyFatPct && `${e.bodyFatPct}% bf`, e.waistCm && `waist ${e.waistCm}`, e.chestCm && `chest ${e.chestCm}`, e.armCm && `arm ${e.armCm}`, e.thighCm && `thigh ${e.thighCm}`].filter(Boolean).join(' · ')}
-            </span>
-            <button className="icon-btn" aria-label="Delete entry" onClick={() => remove('body', e.id)}>×</button>
+        <h3>Workouts</h3>
+        {!ws.length && <div className="small muted">No workouts this week.</div>}
+        {ws.map((w) => (
+          <div key={w.id} className="row between small tap" style={{ padding: '6px 0', cursor: 'pointer', borderBottom: '1px solid var(--line)' }} onClick={() => nav(`/history/${w.id}`)}>
+            <span className="muted" style={{ width: 40 }}>{DAYS[(new Date(w.startedAt).getDay() + 6) % 7]}</span>
+            <span className="grow">{w.name}</span>
+            <span className="muted">{fmtDuration(workoutDuration(w))} · {fmtVolume(workoutVolume(w, byId, settings.bodyweightKg), settings)}</span>
           </div>
         ))}
       </div>

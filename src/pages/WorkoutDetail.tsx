@@ -49,7 +49,7 @@ export default function WorkoutDetail() {
   if (!w || w.deleted) return <div className="empty">Workout not found</div>
 
   if (editing) {
-    const dur = Math.round(((editing.endedAt ?? editing.startedAt) - editing.startedAt) / 60000)
+    const dur = Math.round(workoutDuration(editing) / 60)
     return (
       <div>
         <div className="row between" style={{ marginBottom: 8 }}>
@@ -61,11 +61,11 @@ export default function WorkoutDetail() {
           <label className="field"><span>Started</span>
             <input type="datetime-local" value={toLocalInput(editing.startedAt)} onChange={(e) => {
               const t = new Date(e.target.value).getTime()
-              if (!isNaN(t)) setEditing({ ...editing, startedAt: t, endedAt: t + dur * 60000 })
+              if (!isNaN(t)) setEditing({ ...editing, startedAt: t, endedAt: t + dur * 60000, pausedMs: 0 })
             }} />
           </label>
           <label className="field"><span>Duration (min)</span>
-            <input inputMode="numeric" value={dur} onChange={(e) => setEditing({ ...editing, endedAt: editing.startedAt + (parseInt(e.target.value) || 0) * 60000 })} />
+            <input inputMode="numeric" value={dur} onChange={(e) => setEditing({ ...editing, endedAt: editing.startedAt + (parseInt(e.target.value) || 0) * 60000, pausedMs: 0 })} />
           </label>
         </div>
         <WorkoutEditor mode="edit" exercises={editing.exercises} onChange={(exercises) => setEditing({ ...editing, exercises })} />

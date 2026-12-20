@@ -61,7 +61,12 @@ export function workoutVolume(w: Workout, byId: Map<string, Exercise>, bw?: numb
 export const workoutSets = (w: Workout) =>
   w.exercises.reduce((n, we) => n + we.sets.filter(countsForStats).length, 0)
 
-export const workoutDuration = (w: Workout) => ((w.endedAt ?? Date.now()) - w.startedAt) / 1000
+/** Seconds trained, excluding paused time. */
+export const workoutDuration = (w: Workout, now = Date.now()) => {
+  const end = w.endedAt ?? now
+  const paused = (w.pausedMs ?? 0) + (w.pausedAt && !w.endedAt ? now - w.pausedAt : 0)
+  return Math.max(0, (end - w.startedAt - paused) / 1000)
+}
 
 export interface ExerciseRecords {
   heaviest?: { weight: number; reps: number; at: number }
