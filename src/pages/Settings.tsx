@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { save } from '../lib/db'
 import { exportCSV, exportJSON, importJSON } from '../lib/backup'
+import { importHevyFiles } from '../lib/importHevy'
+import { syncNow as syncAfterImport } from '../sync/engine'
 import { useExercises } from '../lib/exercises'
 import { useSettings } from '../lib/hooks'
 import { fromDisplayWeight, toDisplayWeight } from '../lib/stats'
@@ -11,6 +13,8 @@ export default function SettingsPage() {
   const settings = useSettings()
   const { byId } = useExercises()
   const file = useRef<HTMLInputElement>(null)
+  const hevy = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
 
   return (
@@ -46,6 +50,21 @@ export default function SettingsPage() {
           <button onClick={() => file.current?.click()}>Import backup</button>
         </div>
         <button onClick={() => exportCSV(byId, settings)}>Export workouts (CSV for Excel)</button>
+        <button className="primary" disabled={busy} onClick={() => hevy.current?.click()}>{busy ? 'Importing…' : 'Import from Hevy (CSV)'}</button>
+        <p className="tiny muted" style={{ margin: 0 }}>Pick workout_data.csv and/or measurement_data.csv from Hevy's export. Importing the same file twice won't create duplicates.</p>
+        <input ref={hevy} type="file" accept=".csv,text/csv" multiple hidden onChange={async (e) => {
+          const fs = [...(e.target.files ?? [])]
+          e.target.value = ''
+          if (!fs.length) return
+          setBusy(true); setMsg('')
+          try {
+            const r = await importHevyFiles(fs)
+            setMsg(`Imported ${r.workouts} workouts (${r.sets} sets) and ${r.body} body measurements.` +
+              (r.customExercises.length ? ` Added as custom exercises: ${r.customExercises.join(', ')}.` : ''))
+            syncAfterImport()
+          } catch (err) { setMsg(String(err instanceof Error ? err.message : err)) }
+          setBusy(false)
+        }} />
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => {
           const f = e.target.files?.[0]
           if (!f) return

@@ -29,7 +29,7 @@ export function TrendLine({ data, unit = '', height = 200, fmt }: { data: Point[
         <YAxis {...AXIS} domain={['auto', 'auto']} tickFormatter={(v) => f(v).replace(` ${unit}`, '')} width={48} />
         <Tooltip {...TIP} formatter={(v) => [f(Number(v)), '']} separator="" cursor={{ stroke: '#8d8d99', strokeDasharray: '4 4' }} />
         <Area type="monotone" dataKey="value" stroke={ACCENT} strokeWidth={2.5} fill={`url(#g${id})`}
-          dot={{ r: 4, fill: ACCENT, stroke: '#16161b', strokeWidth: 2 }} activeDot={{ r: 6, stroke: '#16161b', strokeWidth: 2 }} />
+          dot={data.length > 30 ? false : { r: 4, fill: ACCENT, stroke: '#16161b', strokeWidth: 2 }} activeDot={{ r: 6, stroke: '#16161b', strokeWidth: 2 }} />
       </AreaChart>
     </ResponsiveContainer>
   )

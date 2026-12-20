@@ -50,6 +50,24 @@ function useRangeWorkouts(days: number) {
   }, [all, days])
 }
 
+/** Monthly buckets for long ranges, so bars stay readable. */
+function monthlySeries(values: { at: number; v: number }[], days: number) {
+  const first = values.length ? Math.min(...values.map((x) => x.at)) : Date.now()
+  const from = Math.max(first, Date.now() - days * 86400000)
+  const d = new Date(from)
+  const buckets: { y: number; m: number; v: number }[] = []
+  for (let y = d.getFullYear(), m = d.getMonth(); new Date(y, m, 1).getTime() <= Date.now(); m === 11 ? (y++, (m = 0)) : m++) buckets.push({ y, m, v: 0 })
+  for (const x of values) {
+    const t = new Date(x.at)
+    const b = buckets.find((b) => b.y === t.getFullYear() && b.m === t.getMonth())
+    if (b) b.v += x.v
+  }
+  return buckets.map((b) => ({ label: new Date(b.y, b.m, 1).toLocaleDateString(undefined, { month: 'short', year: buckets.length > 12 ? '2-digit' : undefined }), value: Math.round(b.v * 10) / 10 }))
+}
+
+const periodSeries = (days: number, values: { at: number; v: number }[]) => (days > 182 ? monthlySeries(values, days) : weeklySeries(days, values))
+const per = (days: number) => (days > 182 ? 'month' : 'week')
+
 function weeklySeries(days: number, values: { at: number; v: number }[]) {
   const weeks = Math.min(Math.ceil(days / 7), 52)
   const first = values.length ? Math.min(...values.map((x) => x.at)) : Date.now()
@@ -92,11 +110,11 @@ function Overview({ days }: { days: number }) {
         <div className="stat"><div className="v">{fmtVolume(vol, settings)}</div><div className="l">Total volume</div></div>
         <div className="stat"><div className="v">{fmtDuration(time)}</div><div className="l">Time training</div></div>
       </div>
-      <div className="card"><CardHead icon="bars">Workouts per week</CardHead><Bars data={weeklySeries(days, ws.map((w) => ({ at: w.startedAt, v: 1 })))} /></div>
-      <div className="card"><CardHead icon="bars">Volume per week ({settings.unit})</CardHead>
-        <Bars fmt={(v) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(Math.round(v)))} data={weeklySeries(days, ws.map((w) => ({ at: w.startedAt, v: workoutVolume(w, byId, settings.bodyweightKg) / unitDiv })))} />
+      <div className="card"><CardHead icon="bars">Workouts per {per(days)}</CardHead><Bars data={periodSeries(days, ws.map((w) => ({ at: w.startedAt, v: 1 })))} /></div>
+      <div className="card"><CardHead icon="bars">Volume per {per(days)} ({settings.unit})</CardHead>
+        <Bars fmt={(v) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(Math.round(v)))} data={periodSeries(days, ws.map((w) => ({ at: w.startedAt, v: workoutVolume(w, byId, settings.bodyweightKg) / unitDiv })))} />
       </div>
-      <div className="card"><CardHead icon="clock">Training time per week (min)</CardHead><Bars data={weeklySeries(days, ws.map((w) => ({ at: w.startedAt, v: workoutDuration(w) / 60 })))} /></div>
+      <div className="card"><CardHead icon="clock">Training time per {per(days)} ({days > 182 ? 'hours' : 'min'})</CardHead><Bars data={periodSeries(days, ws.map((w) => ({ at: w.startedAt, v: workoutDuration(w) / (days > 182 ? 3600 : 60) })))} /></div>
       <div className="card">
         <CardHead icon="trophy">Recent personal records</CardHead>
         {!recentPRs.length && <div className="small muted">No new records in this period yet.</div>}
