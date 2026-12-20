@@ -8,6 +8,7 @@ import { useSettings } from '../lib/hooks'
 import { fromDisplayWeight, toDisplayWeight } from '../lib/stats'
 import { getAdapter, getConfig, saveConfig, syncNow, useSyncState, initSync } from '../sync/engine'
 import { NumInput } from '../components/inputs'
+import { enableNotifications, notificationsOn, notificationsSupported } from '../lib/notify'
 
 export default function SettingsPage() {
   const settings = useSettings()
@@ -32,6 +33,7 @@ export default function SettingsPage() {
         <label className="field"><span>Default rest timer (seconds)</span>
           <NumInput decimal={false} value={settings.defaultRestSec} onChange={(v) => v != null && save('settings', { ...settings, defaultRestSec: v })} />
         </label>
+        <RestNotifyToggle />
         <label className="field"><span>Weekly goal (workouts per week)</span>
           <NumInput decimal={false} value={settings.weeklyGoal ?? 3} onChange={(v) => v != null && v > 0 && v <= 14 && save('settings', { ...settings, weeklyGoal: v })} />
         </label>
@@ -156,3 +158,22 @@ function SyncCard() {
 
 // read current state outside React render
 import { getSyncState as useSyncStateSnapshot } from '../sync/engine'
+
+function RestNotifyToggle() {
+  const [on, setOn] = useState(notificationsOn())
+  const [note, setNote] = useState('')
+  if (!notificationsSupported()) return <div className="small muted">Rest notifications aren't supported in this browser.</div>
+  return (
+    <div>
+      <label className="row between" style={{ cursor: 'pointer' }}>
+        <span>Notify me when rest is over</span>
+        <input type="checkbox" style={{ width: 22, height: 22 }} checked={on} onChange={async (e) => {
+          const ok = await enableNotifications(e.target.checked)
+          setOn(ok)
+          setNote(e.target.checked && !ok ? 'Notifications are blocked. Allow them for this app in your phone or browser settings, then try again.' : '')
+        }} />
+      </label>
+      <div className="tiny muted" style={{ marginTop: 4 }}>{note || 'Shows a notification at the top of your phone when you leave the app during rest.'}</div>
+    </div>
+  )
+}

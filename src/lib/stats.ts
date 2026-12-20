@@ -48,7 +48,9 @@ export const countsForStats = (s: SetEntry) => s.done && s.type !== 'warmup'
 
 export function setVolume(s: SetEntry, ex: Exercise | undefined, bodyweightKg?: number) {
   if (!countsForStats(s) || !s.reps) return 0
-  if (ex?.tracking === 'bodyweight_reps') return ((bodyweightKg ?? 0) + (s.weight ?? 0)) * s.reps
+  // Bodyweight moves (crunches, pull-ups...) only add volume for extra weight you add, like Hevy.
+  void bodyweightKg
+  if (ex?.tracking === 'bodyweight_reps') return (s.weight ?? 0) * s.reps
   return (s.weight ?? 0) * s.reps
 }
 

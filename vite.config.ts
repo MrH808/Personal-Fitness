@@ -9,7 +9,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
+      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png', 'sw-notify.js'],
       manifest: {
         name: 'Lift Log',
         short_name: 'Lift Log',
@@ -27,6 +27,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // notification click handler for the rest timer
+        importScripts: ['sw-notify.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
