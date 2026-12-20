@@ -19,6 +19,11 @@ create index if not exists records_user_server_ts on public.records (user_id, se
 
 alter table public.records enable row level security;
 
+-- Expose the table to signed-in users through the Data API (needed when
+-- "Grant API access to new tables automatically" is off). RLS below still limits each user to their own rows.
+grant select, insert, update, delete on public.records to authenticated;
+revoke all on public.records from anon;
+
 drop policy if exists "own rows" on public.records;
 create policy "own rows" on public.records
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
