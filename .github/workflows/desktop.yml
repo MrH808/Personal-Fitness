@@ -1,0 +1,40 @@
+name: Build Windows app
+
+# Builds a small Windows installer (Tauri) that opens the live app in its own window.
+# Run it from the Actions tab ("Run workflow"); the installer appears under Releases.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop/**']
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+      - name: Install Tauri CLI and make icons
+        working-directory: desktop
+        run: |
+          npm install
+          npx tauri icon ../public/icon-512.png
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop
+          tagName: desktop-v__VERSION__
+          releaseName: Lift Log for Windows v__VERSION__
+          releaseBody: Download the -setup.exe file below and run it. Windows may warn that the app is unrecognised; click "More info", then "Run anyway".
+          releaseDraft: false
+          prerelease: false
