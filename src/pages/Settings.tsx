@@ -1,0 +1,136 @@
+import { useRef, useState } from 'react'
+import { save } from '../lib/db'
+import { exportCSV, exportJSON, importJSON } from '../lib/backup'
+import { useExercises } from '../lib/exercises'
+import { useSettings } from '../lib/hooks'
+import { fromDisplayWeight, toDisplayWeight } from '../lib/stats'
+import { getAdapter, getConfig, saveConfig, syncNow, useSyncState, initSync } from '../sync/engine'
+import { NumInput } from '../components/inputs'
+
+export default function SettingsPage() {
+  const settings = useSettings()
+  const { byId } = useExercises()
+  const file = useRef<HTMLInputElement>(null)
+  const [msg, setMsg] = useState('')
+
+  return (
+    <div className="stack">
+      <h1>Settings</h1>
+
+      <div className="card stack">
+        <h3>Preferences</h3>
+        <label className="field"><span>Weight unit</span>
+          <select value={settings.unit} onChange={(e) => save('settings', { ...settings, unit: e.target.value as 'kg' | 'lbs' })}>
+            <option value="kg">Kilograms (kg)</option>
+            <option value="lbs">Pounds (lbs)</option>
+          </select>
+        </label>
+        <label className="field"><span>Default rest timer (seconds)</span>
+          <NumInput decimal={false} value={settings.defaultRestSec} onChange={(v) => v != null && save('settings', { ...settings, defaultRestSec: v })} />
+        </label>
+        <label className="field"><span>Body weight ({settings.unit}), used for bodyweight exercise volume</span>
+          <NumInput value={toDisplayWeight(settings.bodyweightKg, settings)} onChange={(v) => save('settings', { ...settings, bodyweightKg: fromDisplayWeight(v, settings) })} />
+        </label>
+      </div>
+
+      <SyncCard />
+
+      <div className="card stack">
+        <h3>Backup and export</h3>
+        <p className="small muted" style={{ margin: 0 }}>Your data lives on this device. Keep a backup file now and then, especially before switching phones.</p>
+        <div className="grid2">
+          <button onClick={exportJSON}>Export backup (JSON)</button>
+          <button onClick={() => file.current?.click()}>Import backup</button>
+        </div>
+        <button onClick={() => exportCSV(byId, settings)}>Export workouts (CSV for Excel)</button>
+        <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => {
+          const f = e.target.files?.[0]
+          if (!f) return
+          try { setMsg(`Imported ${await importJSON(f)} records.`) } catch (err) { setMsg(String(err instanceof Error ? err.message : err)) }
+          e.target.value = ''
+        }} />
+        {msg && <div className="small">{msg}</div>}
+      </div>
+
+      <div className="card small muted">
+        <h3 style={{ color: 'var(--text)' }}>About</h3>
+        Lift Log runs entirely on your devices and works offline. Exercise library: free-exercise-db (public domain). Body diagram: react-body-highlighter (MIT).
+      </div>
+    </div>
+  )
+}
+
+function SyncCard() {
+  const s = useSyncState()
+  const cfg = getConfig()
+  const [url, setUrl] = useState(cfg?.url ?? '')
+  const [key, setKey] = useState(cfg?.anonKey ?? '')
+  const [email, setEmail] = useState('')
+  const [pw, setPw] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [info, setInfo] = useState('')
+  const envConfigured = !!import.meta.env.VITE_SUPABASE_URL
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true); setErr(''); setInfo('')
+    try { await fn() } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
+    setBusy(false)
+  }
+
+  return (
+    <div className="card stack">
+      <div className="row between">
+        <h3 style={{ margin: 0 }}>Sync between devices</h3>
+        <span className={`badge${s.status === 'error' ? ' gold' : ''}`}>
+          {!s.configured ? 'Off' : !s.user ? 'Signed out' : s.status === 'syncing' ? 'Syncing…' : s.status === 'error' ? 'Error' : s.status === 'offline' ? 'Offline' : 'On'}
+        </span>
+      </div>
+
+      {!s.configured && (
+        <>
+          <p className="small muted" style={{ margin: 0 }}>
+            Connect a free Supabase project to sync your phone and PC. Paste its Project URL and anon public key (Supabase dashboard → Project Settings → API). Do this once on each device.
+          </p>
+          <label className="field"><span>Project URL</span><input placeholder="https://xxxx.supabase.co" value={url} onChange={(e) => setUrl(e.target.value.trim())} /></label>
+          <label className="field"><span>Anon public key</span><input value={key} onChange={(e) => setKey(e.target.value.trim())} /></label>
+          <button className="primary" disabled={!url || !key} onClick={() => saveConfig({ provider: 'supabase', url, anonKey: key })}>Connect</button>
+        </>
+      )}
+
+      {s.configured && !s.user && (
+        <>
+          <p className="small muted" style={{ margin: 0 }}>Sign in with the same account on every device. First time? Create an account.</p>
+          <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
+          <input type="password" placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
+          <div className="grid2">
+            <button className="primary" disabled={busy || !email || !pw} onClick={() => run(async () => { await getAdapter()!.signIn(email, pw); await initSync() })}>Sign in</button>
+            <button disabled={busy || !email || pw.length < 6} onClick={() => run(async () => {
+              await getAdapter()!.signUp(email, pw)
+              await initSync()
+              if (!useSyncStateSnapshot().user) setInfo('Account created. If Supabase asks you to confirm your email, click the link in the email, then sign in here.')
+            })}>Create account</button>
+          </div>
+          {!envConfigured && <button className="ghost small" onClick={() => saveConfig(null)}>Use a different Supabase project</button>}
+        </>
+      )}
+
+      {s.configured && s.user && (
+        <>
+          <div className="small">Signed in as <strong>{s.user}</strong></div>
+          <div className="small muted">{s.lastSync ? `Last synced ${new Date(s.lastSync).toLocaleString()}` : 'Not synced yet'}</div>
+          {s.error && <div className="small" style={{ color: 'var(--bad)' }}>{s.error}</div>}
+          <div className="grid2">
+            <button className="primary" disabled={s.status === 'syncing'} onClick={() => syncNow()}>Sync now</button>
+            <button onClick={() => run(async () => { await getAdapter()!.signOut(); await initSync() })}>Sign out</button>
+          </div>
+        </>
+      )}
+      {err && <div className="small" style={{ color: 'var(--bad)' }}>{err}</div>}
+      {info && <div className="small">{info}</div>}
+    </div>
+  )
+}
+
+// read current state outside React render
+import { getSyncState as useSyncStateSnapshot } from '../sync/engine'
