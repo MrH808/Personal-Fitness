@@ -7,7 +7,7 @@ const ALIASES: Record<string, string> = {
   db: 'dumbbell', bb: 'barbell', kb: 'kettlebell', ez: 'ez bar', ohp: 'overhead press', rdl: 'romanian deadlift',
   bench: 'bench', bp: 'bench press', sldl: 'stiff leg deadlift', dl: 'deadlift', pullup: 'pull up', chinup: 'chin up',
   pushup: 'push up', situp: 'sit up', lat: 'lat', tri: 'triceps', bi: 'bicep', abs: 'crunch', squats: 'squat',
-  curls: 'curl', rows: 'row', flyes: 'fly', flies: 'fly', dips: 'dip', lunges: 'lunge', treadmill: 'treadmill',
+  curls: 'curl', hamstrings: 'hamstring', hammy: 'hamstring', quads: 'quadriceps', glute: 'glutes', rows: 'row', flyes: 'fly', flies: 'fly', dips: 'dip', lunges: 'lunge', treadmill: 'treadmill',
 }
 
 /** Smallest Damerau-Levenshtein distance between `q` and any substring of `t`. */
@@ -52,15 +52,17 @@ const POPULAR = new Set(['Barbell_Squat', 'Barbell_Bench_Press_-_Medium_Grip', '
 
 const allowed = (len: number) => (len <= 3 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : 3)
 
-interface Indexed { ex: Exercise; compact: string; words: string[] }
+interface Indexed { ex: Exercise; compact: string; words: string[]; tags: string[] }
 const indexCache = new WeakMap<Exercise[], Indexed[]>()
 
 function index(list: Exercise[]): Indexed[] {
   let idx = indexCache.get(list)
   if (!idx) {
     idx = list.map((ex) => {
-      const text = norm(`${ex.name} ${ex.originalName ?? ''} ${ex.equipment ?? ''}`)
-      return { ex, compact: text.replace(/ /g, ''), words: norm(ex.name).split(' ') }
+      // muscles and equipment are searchable too, so "hamstring curl machine" finds Seated Leg Curl
+      const tagText = norm(`${ex.equipment ?? ''} ${(ex.primaryMuscles ?? []).join(' ')}`)
+      const text = norm(`${ex.name} ${ex.originalName ?? ''} ${tagText}`)
+      return { ex, compact: text.replace(/ /g, ''), words: norm(ex.name).split(' '), tags: tagText.split(' ').filter(Boolean) }
     })
     indexCache.set(list, idx)
   }
@@ -82,7 +84,7 @@ export function searchExercises(list: Exercise[], query: string): Exercise[] {
       const d = t.length <= 2 ? (it.words.some((w) => w.startsWith(t)) ? 0 : 99) : fuzzyContains(t, it.compact)
       if (d > allowed(t.length)) { ok = false; break }
       // matching a whole word (even with a typo) ranks above matching inside another word
-      const wordD = Math.min(...it.words.map((w) => (w.startsWith(t) ? 0 : osa(t, w))))
+      const wordD = Math.min(...[...it.words, ...it.tags].map((w) => (w.startsWith(t) ? 0 : osa(t, w))))
       total += wordD <= allowed(t.length) ? wordD : d + 1.5
     }
     if (!ok) continue
