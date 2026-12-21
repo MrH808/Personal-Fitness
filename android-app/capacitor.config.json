@@ -1,0 +1,20 @@
+{
+  "appId": "io.github.mrh808.liftlog",
+  "appName": "Lift Log",
+  "webDir": "www",
+  "server": {
+    "url": "https://mrh808.github.io/Personal-Fitness/",
+    "allowNavigation": [
+      "mrh808.github.io"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#0e0d14"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#a898ff",
+      "smallIcon": "ic_stat_liftlog"
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { clearRestNotification, showRestNotification } from './notify'
+import { clearRestNotification, scheduleRestEnd, showRestNotification } from './notify'
 
 const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
@@ -35,7 +35,7 @@ function finish() {
   beep()
   // while the app is in the background, tell the user with a phone notification
   if (document.visibilityState === 'hidden') showRestNotification('Rest is over', 'Time for your next set 💪', true)
-  else clearRestNotification()
+  else { clearRestNotification(); scheduleRestEnd(null) }
   st = { endsAt: null, total: 0 }
   clearInterval(tick)
   clearTimeout(endTimer)
@@ -51,6 +51,7 @@ function loop() {
   }, 250)
   // a separate one-shot timer: background tabs throttle intervals more than timeouts
   if (st.endsAt) endTimer = setTimeout(finish, st.endsAt - Date.now())
+  scheduleRestEnd(st.endsAt)
 }
 
 // Leaving the app mid-rest: post a quiet notification right away that says when rest ends.
@@ -84,6 +85,7 @@ export const restTimer = {
     clearInterval(tick)
     clearTimeout(endTimer)
     clearRestNotification()
+    scheduleRestEnd(null)
     emit()
   },
 }

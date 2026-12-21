@@ -1,0 +1,85 @@
+name: Build Android app
+
+# Builds an installable .apk (Capacitor) that opens the live app in its own window.
+# Run it from the Actions tab ("Run workflow"); the APK appears under Releases.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android-app/**', '.github/workflows/android.yml']
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+
+      - name: Create the Android project
+        run: |
+          npm install
+          npx cap add android
+
+      - name: Permissions, version, icons
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          # exact timing for the rest-over alarm (sideloaded app, so USE_EXACT_ALARM is fine)
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n</manifest>#' $M
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]+\"/versionName \"1.0.${{ github.run_number }}\"/" $G
+          cp res/drawable/ic_stat_liftlog.xml android/app/src/main/res/drawable/
+          # launcher icons from the web app's icon
+          command -v convert || sudo apt-get install -y imagemagick
+          R=android/app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            dir=$R/mipmap-${d%%:*}; px=${d##*:}
+            rm -f $dir/ic_launcher*.png
+            convert ../public/icon-512.png -resize ${px}x${px} $dir/ic_launcher.png
+            cp $dir/ic_launcher.png $dir/ic_launcher_round.png
+          done
+          sed -i 's#<color name="colorPrimary">[^<]*#<color name="colorPrimary">\#0e0d14#; s#<color name="colorPrimaryDark">[^<]*#<color name="colorPrimaryDark">\#0e0d14#' $R/values/colors.xml 2>/dev/null || true
+          npx cap sync android
+
+      - name: Build
+        working-directory: android-app/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Sign
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > ks.jks
+          else
+            echo "No signing secrets set: using a one-off key for this build."
+            KS_PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore ks.jks -alias liftlog -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Lift Log"
+          fi
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks ks.jks --ks-key-alias liftlog --ks-pass "pass:$KS_PASS" --out LiftLog.apk aligned.apk
+          $BT/apksigner verify LiftLog.apk
+          rm ks.jks
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.0.${{ github.run_number }}
+          name: Lift Log for Android v1.0.${{ github.run_number }}
+          body: Download LiftLog.apk below on your phone and open it. Android will ask to allow installing apps from your browser; allow it, then tap Install.
+          files: android-app/LiftLog.apk
