@@ -32,7 +32,11 @@ npm run build    # production build in dist/
 4. Open **Project Settings > API** and copy the **Project URL** and the **anon public** key.
 5. In the app, go to **Settings > Sync between devices**, paste both, click **Connect**, then **Create account** (first device) or **Sign in** (other devices).
 
-Instead of pasting them on each device, you can add them as repository secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY`; the deploy workflow builds them into the app, and the keep-alive workflow uses them to stop the free project from pausing. The anon key is designed to be public; Row Level Security in `schema.sql` keeps every user's data private.
+Instead of pasting them on each device, you can add them as repository secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY`; the deploy workflow builds them into the app. The anon key is designed to be public; Row Level Security in `schema.sql` keeps every user's data private.
+
+### Keep the free project awake
+
+Supabase pauses a free project when its database sees too little activity for a week. The **Keep Supabase awake** workflow prevents that by sending a few requests a day. Add two repository secrets for it: `KEEPALIVE_SUPABASE_URL` (the Project URL) and `KEEPALIVE_SUPABASE_KEY` (the anon or publishable key, never a secret or service_role key). These are only used by the workflow and are not built into the app. The run fails, and GitHub reports it, if the database can't be reached.
 
 ## Host it for free (GitHub Pages)
 

@@ -1,20 +1,53 @@
 name: Keep Supabase awake
 
-# Supabase's free tier pauses a project after about a week without requests.
-# This pings it twice a week. It does nothing until the SUPABASE_URL and SUPABASE_ANON_KEY secrets are set.
+# Supabase pauses a free project when its database sees too little activity over 7 days.
+# Their docs suggest a few database requests every day, so this sends 3 requests, 3 times a day.
+#
+# It needs two repository secrets: KEEPALIVE_SUPABASE_URL and KEEPALIVE_SUPABASE_KEY (the anon or
+# publishable key). They are separate from the deploy workflow's secrets on purpose, so these
+# values are not built into the public app.
 on:
   schedule:
-    - cron: '17 6 * * 1,4'
+    - cron: '17 5,12,19 * * *'
   workflow_dispatch:
+
+permissions: {}
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Ping Supabase
         env:
-          URL: ${{ secrets.SUPABASE_URL }}
-          KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SB_URL: ${{ secrets.KEEPALIVE_SUPABASE_URL }}
+          SB_KEY: ${{ secrets.KEEPALIVE_SUPABASE_KEY }}
         run: |
-          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "Secrets not set, skipping"; exit 0; fi
-          curl -fsS "$URL/rest/v1/records?select=record_id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -o /dev/null -w "%{http_code}\n"
+          url=$(printf '%s' "$SB_URL" | tr -d '[:space:]' | sed -E 's#/+$##; s#/rest/v1$##')
+          key=$(printf '%s' "$SB_KEY" | tr -d '[:space:]')
+          if [ -z "$url" ] || [ -z "$key" ]; then
+            echo "::error::Add the KEEPALIVE_SUPABASE_URL and KEEPALIVE_SUPABASE_KEY repository secrets."
+            exit 1
+          fi
+          case "$key" in
+            sb_secret_*)
+              echo "::error::That is a secret key. Use the anon or publishable key instead."
+              exit 1 ;;
+          esac
+
+          # The key alone may not read this table, so the normal answer is Postgres error 42501
+          # (permission denied). That still proves the database itself handled the request.
+          # Anything else, such as a wrong key or a paused project, fails the job.
+          for i in 1 2 3; do
+            status=$(curl -sS --retry 3 --retry-all-errors --max-time 60 -o body.json -w '%{http_code}' \
+              "$url/rest/v1/records?select=record_id&limit=1" -H "apikey: $key") || status="no answer"
+            if [ "$status" = 200 ] || grep -Eq '"code": *"42501"' body.json 2>/dev/null; then
+              echo "Request $i: the database answered (HTTP $status)"
+            else
+              echo "::error::Request $i: the database did not answer as expected (HTTP $status)"
+              head -c 500 body.json 2>/dev/null || true
+              exit 1
+            fi
+            rm -f body.json
+            sleep 2
+          done
