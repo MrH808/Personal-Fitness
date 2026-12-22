@@ -150,6 +150,15 @@ export function prsInWorkout(w: Workout, all: Workout[]): { exerciseId: string; 
   return out
 }
 
+/** Midnight at the start of the day containing t. */
+export const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0)
+
+/** Whole calendar days later (or earlier), so clock changes don't shift the day. */
+export function addDays(t: number, n: number) {
+  const d = new Date(t)
+  return d.setDate(d.getDate() + n)
+}
+
 /** Monday 00:00 of the week containing t. */
 export function weekStart(t: number) {
   const d = new Date(t)

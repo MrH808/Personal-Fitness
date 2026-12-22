@@ -58,7 +58,7 @@ export default function ActiveWorkout() {
 
   return (
     <div>
-      <div className="row between" style={{ position: 'sticky', top: 0, background: 'var(--bg)', zIndex: 5, padding: '6px 0 10px' }}>
+      <div className="row between" style={{ position: 'sticky', top: 'var(--safe-top)', background: 'var(--bg)', zIndex: 5, padding: '6px 0 10px' }}>
         <button className="ghost" onClick={() => nav('/')}>⌄ Minimize</button>
         <div className="row">
           <button onClick={() => { if (!draft.pausedAt) restTimer.skip(); update(togglePause(draft)) }}>{draft.pausedAt ? '▶ Resume' : '❚❚ Pause'}</button>

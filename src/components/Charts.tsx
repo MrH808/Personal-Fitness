@@ -55,7 +55,7 @@ export function Bars({ data, height = 190, fmt, highlightLast = true }: { data: 
           </pattern>
         </defs>
         <XAxis dataKey="label" {...AXIS} minTickGap={12} />
-        <YAxis {...AXIS} allowDecimals={false} tickFormatter={f} width={44} domain={[0, max]} />
+        <YAxis {...AXIS} allowDecimals={false} tickFormatter={f} width={52} domain={[0, max]} />
         <Tooltip {...TIP} formatter={(v) => [f(Number(v)), '']} separator="" cursor={false} />
         <Bar dataKey="value" radius={999} maxBarSize={30} background={{ fill: `url(#s${id})`, radius: 999 } as never}>
           {data.map((_, i) => (

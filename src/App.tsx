@@ -54,6 +54,7 @@ function FloatingBars() {
 export default function App() {
   return (
     <HashRouter>
+      <div className="status-strip" />
       <div className="app">
         <Routes>
           <Route path="/" element={<WorkoutHome />} />
