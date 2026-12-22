@@ -1,14 +1,14 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Lift Log",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "identifier": "io.github.mrh808.liftlog",
   "build": {
     "frontendDist": "https://mrh808.github.io/Personal-Fitness/"
   },
   "app": {
     "windows": [
-      { "title": "Lift Log", "width": 1100, "height": 820, "minWidth": 380, "minHeight": 600, "center": true }
+      { "title": "Lift Log", "width": 1100, "height": 820, "minWidth": 380, "minHeight": 600, "center": true, "maximized": true }
     ],
     "security": { "csp": null }
   },
