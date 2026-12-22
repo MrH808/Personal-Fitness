@@ -37,12 +37,13 @@ public class RestTimerPlugin extends Plugin {
 
     @PluginMethod
     public void start(PluginCall call) {
-        Double endsAt = call.getDouble("endsAt");
-        if (endsAt == null) {
+        // a millisecond timestamp arrives as a Long, which call.getDouble() ignores
+        long endsAt = call.getData().optLong("endsAt", 0);
+        if (endsAt == 0) {
             call.reject("endsAt is required");
             return;
         }
-        RestTimer.start(getContext(), endsAt.longValue());
+        RestTimer.start(getContext(), endsAt);
         call.resolve();
     }
 
