@@ -1,8 +1,11 @@
 # Lift Log for Android
 
 A small Capacitor app that opens the live web app (https://mrh808.github.io/Personal-Fitness/)
-in its own window, so changes to the web app show up without reinstalling. It adds native
-"rest is over" notifications that fire even when the app is in the background.
+in its own window, so changes to the web app show up without reinstalling.
+
+`java/` adds a small plugin for the rest timer: a notification that counts down with -15 s, +15 s
+and Skip buttons, then a "Rest is over" pop-up with sound. Both work with the app in the background.
+`test/rest-timer.mjs` checks this on an emulator after every build.
 
 The APK is built by `.github/workflows/android.yml` (run it from the Actions tab) and
 published as a GitHub Release.

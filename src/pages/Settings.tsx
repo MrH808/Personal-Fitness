@@ -173,7 +173,7 @@ function RestNotifyToggle() {
           setNote(e.target.checked && !ok ? 'Notifications are blocked. Allow them for this app in your phone or browser settings, then try again.' : '')
         }} />
       </label>
-      <div className="tiny muted" style={{ marginTop: 4 }}>{note || 'Shows a notification at the top of your phone when you leave the app during rest.'}</div>
+      <div className="tiny muted" style={{ marginTop: 4 }}>{note || 'Shows the rest countdown at the top of your phone and pops up when rest is over.'}</div>
     </div>
   )
 }

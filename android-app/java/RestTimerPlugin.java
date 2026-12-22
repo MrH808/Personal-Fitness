@@ -1,0 +1,63 @@
+package io.github.mrh808.liftlog;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+/** Lets the web app start and stop the rest notification, and hear about its -15 / +15 / Skip buttons. */
+@CapacitorPlugin(name = "RestTimer")
+public class RestTimerPlugin extends Plugin {
+
+    private static RestTimerPlugin instance;
+    /** True while the app is on screen. The app beeps itself then, so the pop-up stays silent. */
+    static volatile boolean visible = false;
+
+    @Override
+    public void load() {
+        instance = this;
+    }
+
+    @Override
+    protected void handleOnResume() {
+        visible = true;
+    }
+
+    @Override
+    protected void handleOnPause() {
+        visible = false;
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        visible = false;
+        if (instance == this) instance = null;
+    }
+
+    @PluginMethod
+    public void start(PluginCall call) {
+        Double endsAt = call.getDouble("endsAt");
+        if (endsAt == null) {
+            call.reject("endsAt is required");
+            return;
+        }
+        RestTimer.start(getContext(), endsAt.longValue());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stop(PluginCall call) {
+        RestTimer.stop(getContext());
+        call.resolve();
+    }
+
+    /** A notification button changed the timer: endsAt is the new end, or 0 when skipped. */
+    static void changed(long endsAt) {
+        RestTimerPlugin p = instance;
+        if (p == null) return;
+        JSObject data = new JSObject();
+        data.put("endsAt", endsAt);
+        p.notifyListeners("change", data);
+    }
+}

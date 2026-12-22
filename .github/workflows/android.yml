@@ -39,7 +39,12 @@ jobs:
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n</manifest>#' $M
           G=android/app/build.gradle
           sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]+\"/versionName \"1.0.${{ github.run_number }}\"/" $G
-          cp res/drawable/ic_stat_liftlog.xml android/app/src/main/res/drawable/
+          # Android 16+: lets the rest countdown show as a chip in the status bar
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />\n</manifest>#' $M
+          sed -i 's#</application>#    <receiver android:name=".RestReceiver" android:exported="false" />\n    </application>#' $M
+          sed -i -E 's#^dependencies \{#dependencies {\n    implementation "androidx.core:core:$rootProject.ext.androidxCoreVersion"#' $G
+          cp -r res/drawable res/raw android/app/src/main/res/
+          cp java/*.java android/app/src/main/java/io/github/mrh808/liftlog/
           # launcher icons from the web app's icon
           command -v convert || sudo apt-get install -y imagemagick
           R=android/app/src/main/res
@@ -55,7 +60,14 @@ jobs:
 
       - name: Build
         working-directory: android-app/android
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease assembleDebug --no-daemon
+
+      # the debug build is only for the test job: its web page can be driven from a script
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
 
       - name: Sign
         env:
@@ -82,3 +94,37 @@ jobs:
           name: Lift Log for Android v1.0.${{ github.run_number }}
           body: Download LiftLog.apk below on your phone and open it. Android will ask to allow installing apps from your browser; allow it, then tap Install.
           files: android-app/LiftLog.apk
+
+  # Runs a real rest on a virtual phone and checks the countdown and the pop-up.
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: debug-apk
+          path: android-app/test
+      - run: npm install --no-save playwright-core@1
+        working-directory: android-app/test
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: cd android-app/test && node rest-timer.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: android-app/test/*.png
+          retention-days: 7
