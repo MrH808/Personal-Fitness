@@ -15,6 +15,9 @@
     "LocalNotifications": {
       "iconColor": "#a898ff",
       "smallIcon": "ic_stat_liftlog"
+    },
+    "SystemBars": {
+      "style": "DARK"
     }
   }
 }

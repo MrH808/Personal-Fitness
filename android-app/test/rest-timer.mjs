@@ -46,16 +46,11 @@ shot('3-countdown')
 
 // press the notification's own +15 button and see the app follow
 const before = secs(await left())
-sh('uiautomator dump /sdcard/ui.xml')
-const xml = sh('cat /sdcard/ui.xml')
-const b = xml.match(/text=.\+15 s.[^>]*?bounds=.\[(\d+),(\d+)\]\[(\d+),(\d+)\]/)
-check('countdown has a +15 s button', !!b)
-if (b) {
-  sh(`input tap ${(+b[1] + +b[3]) / 2} ${(+b[2] + +b[4]) / 2}`)
-  await wait(1500)
-  const after = secs(await left())
-  check('+15 s on the notification moves the timer in the app', after > before, `${before}s -> ${after}s`)
-}
+// (by position on the Pixel 7 screen: uiautomator can't read a screen that keeps ticking)
+sh('input tap 375 1047')
+await wait(1500)
+const after = secs(await left())
+check('+15 s on the notification moves the timer in the app', after > before, `${before}s -> ${after}s`)
 sh('cmd statusbar collapse')
 
 // shorten the rest to a few seconds from inside the app, then let it end in the background
