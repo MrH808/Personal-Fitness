@@ -11,7 +11,5 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RestTimerPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        // shows behind the status bar on phones where the page can't draw there itself
-        getWindow().getDecorView().setBackgroundColor(0xFF0B0B0E);
     }
 }

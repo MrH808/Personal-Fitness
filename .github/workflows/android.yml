@@ -43,6 +43,9 @@ jobs:
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />\n</manifest>#' $M
           sed -i 's#</application>#    <receiver android:name=".RestReceiver" android:exported="false" />\n    </application>#' $M
           sed -i -E 's#^dependencies \{#dependencies {\n    implementation "androidx.core:core:$rootProject.ext.androidxCoreVersion"#' $G
+          # shows behind the status bar on phones where the page can't draw there itself
+          sed -i 's#<item name="windowNoTitle">true</item>#&\n        <item name="android:windowBackground">\#0b0b0e</item>#' android/app/src/main/res/values/styles.xml
+          grep -q windowBackground android/app/src/main/res/values/styles.xml
           cp -r res/drawable res/raw android/app/src/main/res/
           cp java/*.java android/app/src/main/java/io/github/mrh808/liftlog/
           # launcher icons from the web app's icon
