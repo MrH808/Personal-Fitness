@@ -87,6 +87,8 @@ export const restTimer = {
   },
 }
 
+export const isResting = () => st.endsAt !== null
+
 export const useRestTimer = () =>
   useSyncExternalStore(
     (f) => { subs.add(f); return () => subs.delete(f) },

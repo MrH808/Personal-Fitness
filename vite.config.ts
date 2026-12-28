@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 // base './' keeps the build portable: GitHub Pages sub-path, Cloudflare Pages, or a self-hosted server.
 export default defineConfig({
   base: './',
+  // shown in Settings, to tell versions apart
+  define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC') },
   plugins: [
     react(),
     VitePWA({

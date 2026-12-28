@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ALARM_SOUNDS, playAlarm, type AlarmSound } from '../lib/alarm'
+import { androidAppVersion, BUILD } from '../lib/update'
 import { save } from '../lib/db'
 import { exportCSV, exportJSON, importJSON } from '../lib/backup'
 import { importHevyFiles } from '../lib/importHevy'
@@ -82,6 +83,7 @@ export default function SettingsPage() {
         <h3 style={{ color: 'var(--text)' }}>About</h3>
         Lift Log runs entirely on your devices and works offline. Exercise library: free-exercise-db (public domain). Body diagram: react-body-highlighter (MIT).
       </div>
+      <VersionLine />
     </div>
   )
 }
@@ -160,6 +162,12 @@ function SyncCard() {
 
 // read current state outside React render
 import { getSyncState as useSyncStateSnapshot } from '../sync/engine'
+
+function VersionLine() {
+  const [android, setAndroid] = useState<string | null>(null)
+  useEffect(() => { androidAppVersion().then(setAndroid) }, [])
+  return <div className="tiny muted center">Version {BUILD}{android && <><br />Android app {android}</>}</div>
+}
 
 function AlarmPicker({ value, onPick }: { value: string; onPick: (id: AlarmSound) => void }) {
   return (
