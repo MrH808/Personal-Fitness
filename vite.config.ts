@@ -29,7 +29,7 @@ export default defineConfig({
       workbox: {
         // notification click handler for the rest timer
         importScripts: ['sw-notify.js'],
-        globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,json,woff2,wav}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {

@@ -1,6 +1,7 @@
 import { HashRouter, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { IconChart, IconDumbbell, IconHistory, IconList, IconSettings } from './components/Icons'
 import { useActiveWorkout } from './lib/hooks'
+import { onRestTapped } from './lib/notify'
 import { restTimer, useRestTimer } from './lib/restTimer'
 import { fmtClock, workoutDuration } from './lib/stats'
 import ActiveWorkout from './pages/ActiveWorkout'
@@ -12,7 +13,7 @@ import RoutineEdit from './pages/RoutineEdit'
 import SettingsPage from './pages/Settings'
 import WorkoutDetail from './pages/WorkoutDetail'
 import WorkoutHome from './pages/WorkoutHome'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 function FloatingBars() {
   const rest = useRestTimer()
@@ -20,6 +21,9 @@ function FloatingBars() {
   const loc = useLocation()
   const nav = useNavigate()
   const [, force] = useState(0)
+  const navRef = useRef(nav)
+  navRef.current = nav
+  useEffect(() => onRestTapped(() => navRef.current('/workout', { state: { focus: Date.now() } })), [])
   useEffect(() => { const t = setInterval(() => force((x) => x + 1), 1000); return () => clearInterval(t) }, [])
 
   if (rest.endsAt) {
@@ -29,11 +33,11 @@ function FloatingBars() {
         <div className="rest-bar">
           <div className="row between">
             <button className="round-btn" style={{ width: 48 }} onClick={() => restTimer.add(-15)}>-15</button>
-            <div className="center"><div className="tiny muted">Rest</div><div style={{ fontSize: '1.6rem', fontWeight: 700, letterSpacing: '-0.03em' }}>{fmtClock(left)}</div></div>
+            <button className="week-btn" aria-label="Go to current exercise" onClick={() => active && nav('/workout', { state: { focus: Date.now() } })}><div className="tiny muted">Rest</div><div style={{ fontSize: '1.6rem', fontWeight: 700, letterSpacing: '-0.03em' }}>{fmtClock(left)}</div></button>
             <button className="round-btn" style={{ width: 48 }} onClick={() => restTimer.add(15)}>+15</button>
             <button className="primary" onClick={() => restTimer.skip()}>Skip</button>
           </div>
-          <div className="rest-progress"><div style={{ width: `${Math.max(0, Math.min(100, (left / rest.total) * 100))}%` }} /></div>
+          <div className="rest-progress" onClick={() => active && nav('/workout', { state: { focus: Date.now() } })}><div style={{ width: `${Math.max(0, Math.min(100, (left / rest.total) * 100))}%` }} /></div>
         </div>
       </div>
     )

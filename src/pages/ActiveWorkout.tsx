@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Modal } from '../components/Modal'
 import { WorkoutEditor } from '../components/WorkoutEditor'
 import { save } from '../lib/db'
 import { useExercises } from '../lib/exercises'
 import { useActiveWorkout, useSettings } from '../lib/hooks'
-import { restTimer } from '../lib/restTimer'
+import { lastRestedExercise, restTimer } from '../lib/restTimer'
 import { fmtClock, fmtVolume, workoutDuration, workoutVolume } from '../lib/stats'
 import type { SetEntry, Workout } from '../lib/types'
-import { discardWorkout, finishWorkout, previousSets, togglePause } from '../lib/workoutActions'
+import { currentExercise, discardWorkout, finishWorkout, previousSets, togglePause } from '../lib/workoutActions'
 
 export default function ActiveWorkout() {
   const active = useActiveWorkout()
@@ -24,6 +24,20 @@ export default function ActiveWorkout() {
   useEffect(() => { previousSets().then(setPrev) }, [])
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
   useEffect(() => { if (active && (!draft || draft.id !== active.id)) setDraft(active) }, [active, draft])
+
+  // tapping the rest timer brings you here with a `focus`: scroll to the exercise you're on
+  const focus = (useLocation().state as { focus?: number } | null)?.focus
+  const ready = !!draft
+  useEffect(() => {
+    if (!focus || !draft) return
+    const uid = currentExercise(draft, lastRestedExercise())?.uid
+    const el = uid && document.getElementById(`we-${uid}`)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    el.classList.remove('flash')
+    void el.offsetWidth // restart the highlight when tapped again
+    el.classList.add('flash')
+  }, [focus, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // keep the screen on while training, where supported
   useEffect(() => {

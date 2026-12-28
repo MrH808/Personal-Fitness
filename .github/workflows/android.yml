@@ -46,7 +46,9 @@ jobs:
           # shows behind the status bar on phones where the page can't draw there itself
           sed -i 's#<item name="windowNoTitle">true</item>#&\n        <item name="android:windowBackground">\#0b0b0e</item>#' android/app/src/main/res/values/styles.xml
           grep -q windowBackground android/app/src/main/res/values/styles.xml
-          cp -r res/drawable res/raw android/app/src/main/res/
+          cp -r res/drawable android/app/src/main/res/
+          mkdir -p android/app/src/main/res/raw
+          for f in ../public/sounds/*.wav; do cp "$f" "android/app/src/main/res/raw/rest_$(basename "$f")"; done
           cp java/*.java android/app/src/main/java/io/github/mrh808/liftlog/
           # launcher icons from the web app's icon
           command -v convert || sudo apt-get install -y imagemagick

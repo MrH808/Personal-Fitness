@@ -89,3 +89,18 @@ export async function createStarterRoutines() {
   for (const [, exs] of routines) for (const we of exs) if (we.exerciseId === 'Plank') we.sets = we.sets.map((x) => ({ ...x, reps: undefined, durationSec: 45 }))
   for (const [name, exs] of routines) await save('routines', { id: uid(), name, exercises: exs, updatedAt: 0 } as Routine)
 }
+
+/**
+ * The exercise to continue with: the one you last rested on (or last ticked a set of) while it has
+ * sets left, otherwise the next one that does.
+ */
+export function currentExercise(w: Workout, restedOn?: string) {
+  const open = (e: Workout['exercises'][number]) => e.sets.some((s) => !s.done)
+  let i = w.exercises.findIndex((e) => e.uid === restedOn)
+  if (i < 0) i = w.exercises.findLastIndex((e) => e.sets.some((s) => s.done))
+  if (i < 0) return w.exercises[0]
+  // a superset goes round: its first exercise with sets left comes next
+  const ss = w.exercises[i].supersetId
+  return (ss ? w.exercises.find((e) => e.supersetId === ss && open(e)) : undefined)
+    ?? w.exercises.slice(i).find(open) ?? w.exercises.find(open) ?? w.exercises[i]
+}

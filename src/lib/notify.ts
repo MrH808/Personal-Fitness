@@ -1,3 +1,5 @@
+import { chosenAlarm } from './alarm'
+
 const KEY = 'liftlog-rest-notifications' // '1' on, '0' turned off, absent = never chosen
 
 // ---- Android app (Capacitor) ----
@@ -61,6 +63,10 @@ async function bookPopup(endsAt: number | null) {
   })
 }
 
+let phoneAudible = false
+/** True when the rest-over notification itself will be heard, so the page needn't play the alarm in the background too. */
+export const phonePlaysAlarm = () => phoneAudible
+
 let latest = 0
 let queue: Promise<void> = Promise.resolve()
 /**
@@ -77,9 +83,13 @@ export function syncRest(endsAt: number | null) {
       // first rest ever: ask for permission here, where it's clear what it's for
       if (endsAt && localStorage.getItem(KEY) === null && !(await enableNotifications(true))) localStorage.setItem(KEY, '0')
       if (mine !== latest) return
+      phoneAudible = false
       const at = endsAt && endsAt > Date.now() && notificationsOn() ? endsAt : null
       if (!hasRestTimer()) await bookPopup(at)
-      else if (at) await call('RestTimer', 'start', { endsAt: at })
+      else if (at) {
+        const r = (await call('RestTimer', 'start', { endsAt: at, sound: await chosenAlarm() })) as { audible?: boolean } | undefined
+        phoneAudible = !!r?.audible
+      }
       else await call('RestTimer', 'stop')
     } catch (e) { console.warn('rest notification failed', e) }
   })
@@ -88,6 +98,11 @@ export function syncRest(endsAt: number | null) {
 /** Android app: the -15 / +15 / Skip buttons on the notification. Null means skipped. */
 export function onRestChanged(cb: (endsAt: number | null) => void) {
   if (hasRestTimer()) bridge()!.nativeCallback!('RestTimer', 'addListener', { eventName: 'change' }, (d) => cb((d as { endsAt?: number } | null)?.endsAt || null))
+}
+
+/** Android app: the countdown or the "Rest is over" pop-up was tapped. Also fires when that tap started the app. */
+export function onRestTapped(cb: () => void) {
+  if (hasRestTimer()) bridge()!.nativeCallback!('RestTimer', 'addListener', { eventName: 'open' }, cb)
 }
 
 /** Browser version: show (or replace) the single rest-timer notification. */

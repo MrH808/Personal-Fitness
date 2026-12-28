@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { ALARM_SOUNDS, playAlarm, type AlarmSound } from '../lib/alarm'
 import { save } from '../lib/db'
 import { exportCSV, exportJSON, importJSON } from '../lib/backup'
 import { importHevyFiles } from '../lib/importHevy'
@@ -34,6 +35,7 @@ export default function SettingsPage() {
           <NumInput decimal={false} value={settings.defaultRestSec} onChange={(v) => v != null && save('settings', { ...settings, defaultRestSec: v })} />
         </label>
         <RestNotifyToggle />
+        <AlarmPicker value={settings.restSound ?? 'beep'} onPick={(restSound) => save('settings', { ...settings, restSound })} />
         <label className="field"><span>Weekly goal (workouts per week)</span>
           <NumInput decimal={false} value={settings.weeklyGoal ?? 3} onChange={(v) => v != null && v > 0 && v <= 14 && save('settings', { ...settings, weeklyGoal: v })} />
         </label>
@@ -158,6 +160,20 @@ function SyncCard() {
 
 // read current state outside React render
 import { getSyncState as useSyncStateSnapshot } from '../sync/engine'
+
+function AlarmPicker({ value, onPick }: { value: string; onPick: (id: AlarmSound) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Alarm sound">
+      <div className="small muted">Alarm sound when rest is over. Tap one to hear it and use it.</div>
+      {ALARM_SOUNDS.map((s) => (
+        <label key={s.id} className="sound-row">
+          <input type="radio" name="alarm" checked={value === s.id} onChange={() => onPick(s.id)} onClick={() => playAlarm(s.id)} />
+          <span className="grow">{s.name}<span className="tiny muted" style={{ display: 'block' }}>{s.hint}</span></span>
+        </label>
+      ))}
+    </div>
+  )
+}
 
 function RestNotifyToggle() {
   const [on, setOn] = useState(notificationsOn())

@@ -100,6 +100,8 @@ export interface Settings extends SyncMeta {
   /** workouts per week to aim for */
   weeklyGoal?: number
   bodyweightKg?: number
+  /** alarm at the end of a rest, one of ALARM_SOUNDS */
+  restSound?: string
 }
 
 export type SyncTable = 'workouts' | 'routines' | 'customExercises' | 'body' | 'settings'

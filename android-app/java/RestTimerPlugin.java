@@ -1,5 +1,6 @@
 package io.github.mrh808.liftlog;
 
+import android.content.Intent;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -35,6 +36,16 @@ public class RestTimerPlugin extends Plugin {
         if (instance == this) instance = null;
     }
 
+    /** The countdown or the pop-up was tapped (also when that tap launched the app): go to the workout. */
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        if (intent == null || !RestTimer.ACTION_OPEN.equals(intent.getAction())) return;
+        // reopening from the recent apps list repeats the old intent; that isn't a tap
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        notifyListeners("open", new JSObject(), true); // kept until the page listens
+    }
+
     @PluginMethod
     public void start(PluginCall call) {
         // a millisecond timestamp arrives as a Long, which call.getDouble() ignores
@@ -43,8 +54,10 @@ public class RestTimerPlugin extends Plugin {
             call.reject("endsAt is required");
             return;
         }
-        RestTimer.start(getContext(), endsAt);
-        call.resolve();
+        RestTimer.start(getContext(), endsAt, call.getString("sound"));
+        JSObject result = new JSObject();
+        result.put("audible", RestTimer.audible(getContext()));
+        call.resolve(result);
     }
 
     @PluginMethod

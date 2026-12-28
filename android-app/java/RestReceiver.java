@@ -33,7 +33,7 @@ public class RestReceiver extends BroadcastReceiver {
     private static void shift(Context c, long ms) {
         long endsAt = RestTimer.endsAt(c);
         if (endsAt == 0) return;
-        RestTimer.start(c, endsAt + ms); // stops the timer when the new end is already past
+        RestTimer.start(c, endsAt + ms, null); // stops the timer when the new end is already past
         RestTimerPlugin.changed(RestTimer.endsAt(c));
     }
 }

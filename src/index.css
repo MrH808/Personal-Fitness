@@ -187,3 +187,12 @@ label.field > span { display: block; font-size: 0.8rem; color: var(--muted); mar
 .day-btn.sel .day-dot { outline: 2px solid var(--accent); outline-offset: 2px; }
 .day-btn.sel .tiny { color: var(--text); font-weight: 700; }
 .week-btn { display: block; flex: 1; padding: 2px 8px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; text-align: center; }
+
+/* the exercise you jump to from the rest timer; clears the sticky Finish bar */
+[id^='we-'] { scroll-margin-top: calc(var(--safe-top) + 70px); }
+.flash { animation: flash 1.4s ease-out; }
+@keyframes flash { 0%, 40% { border-color: var(--accent); } }
+
+/* alarm sound list */
+.sound-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; }
+.sound-row input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent); }

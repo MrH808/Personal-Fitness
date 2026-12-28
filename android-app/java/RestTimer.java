@@ -12,11 +12,14 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * The rest timer outside the web page: an ongoing notification that counts down, and an alarm that
@@ -25,6 +28,7 @@ import androidx.core.content.ContextCompat;
  */
 final class RestTimer {
 
+    static final String ACTION_OPEN = "io.github.mrh808.liftlog.REST_OPEN";
     static final String ACTION_END = "io.github.mrh808.liftlog.REST_END";
     static final String ACTION_LESS = "io.github.mrh808.liftlog.REST_LESS";
     static final String ACTION_MORE = "io.github.mrh808.liftlog.REST_MORE";
@@ -32,8 +36,10 @@ final class RestTimer {
 
     // Android freezes a channel's sound and importance once created, so changing those needs a new id
     private static final String CHANNEL_RUNNING = "rest_running";
-    private static final String CHANNEL_OVER = "rest_over_loud";
+    private static final String CHANNEL_OVER = "rest_over_v2_"; // + sound name: one channel per sound
     private static final String CHANNEL_OVER_SILENT = "rest_over_app_open";
+    /** File names in res/raw, after "rest_". The web app's src/lib/alarm.ts has the same list. */
+    private static final List<String> SOUNDS = Arrays.asList("beep", "chime", "bell", "marimba", "watch", "soft");
     private static final int ID_RUNNING = 101;
     private static final int ID_OVER = 102;
     private static final int LAVENDER = 0xFFA898FF;
@@ -49,7 +55,30 @@ final class RestTimer {
         return prefs(c).getLong("endsAt", 0);
     }
 
-    static void start(Context c, long endsAt) {
+    private static String sound(Context c) {
+        String s = prefs(c).getString("sound", "beep");
+        return SOUNDS.contains(s) ? s : "beep";
+    }
+
+    /** Whether the phone's own volume settings let the pop-up be heard. */
+    static boolean audible(Context c) {
+        AudioManager am = c.getSystemService(AudioManager.class);
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        createChannels(c);
+        NotificationChannel over = nm.getNotificationChannel(CHANNEL_OVER + sound(c));
+        return (
+            NotificationManagerCompat.from(c).areNotificationsEnabled() &&
+            am.getRingerMode() == AudioManager.RINGER_MODE_NORMAL &&
+            am.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0 &&
+            nm.getCurrentInterruptionFilter() == NotificationManager.INTERRUPTION_FILTER_ALL &&
+            over.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT &&
+            over.getSound() != null
+        );
+    }
+
+    /** sound: one of SOUNDS, or null to keep the current one. */
+    static void start(Context c, long endsAt, String sound) {
+        if (sound != null) prefs(c).edit().putString("sound", sound).apply();
         if (endsAt <= System.currentTimeMillis()) {
             stop(c);
             return;
@@ -80,7 +109,7 @@ final class RestTimer {
         notify(
             c,
             ID_OVER,
-            base(c, RestTimerPlugin.visible ? CHANNEL_OVER_SILENT : CHANNEL_OVER)
+            base(c, RestTimerPlugin.visible ? CHANNEL_OVER_SILENT : CHANNEL_OVER + sound(c))
                 .setContentTitle("Rest is over")
                 .setContentText("Time for your next set 💪")
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -121,8 +150,7 @@ final class RestTimer {
     private static NotificationCompat.Builder base(Context c, String channel) {
         createChannels(c);
         Intent open = new Intent(c, MainActivity.class)
-            .setAction(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setAction(ACTION_OPEN)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return new NotificationCompat.Builder(c, channel)
             .setSmallIcon(R.drawable.ic_stat_liftlog)
@@ -146,12 +174,18 @@ final class RestTimer {
         running.setShowBadge(false);
         nm.createNotificationChannel(running);
 
+        // only the chosen sound's channel, so the phone's settings don't list six of them
+        for (NotificationChannel old : nm.getNotificationChannels()) {
+            String id = old.getId();
+            if (id.equals("rest_over_loud") || (id.startsWith(CHANNEL_OVER) && !id.equals(CHANNEL_OVER + sound(c)))) nm.deleteNotificationChannel(id);
+        }
+
         long[] buzz = { 0, 300, 120, 300 };
-        NotificationChannel over = new NotificationChannel(CHANNEL_OVER, "Rest is over", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel over = new NotificationChannel(CHANNEL_OVER + sound(c), "Rest is over", NotificationManager.IMPORTANCE_HIGH);
         over.enableVibration(true);
         over.setVibrationPattern(buzz);
         over.setSound(
-            Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/" + R.raw.rest_over),
+            Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/raw/rest_" + sound(c)),
             new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)

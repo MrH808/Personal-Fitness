@@ -80,7 +80,7 @@ export function WorkoutEditor({ exercises, onChange, mode, previous }: Props) {
     const we = exercises[i]
     // in a superset, rest only after the last exercise of the group
     const nextIsSameSS = we.supersetId && exercises[i + 1]?.supersetId === we.supersetId
-    if (!nextIsSameSS) restTimer.start(we.restSec)
+    if (!nextIsSameSS) restTimer.start(we.restSec, we.uid)
   }
 
   return (
@@ -90,7 +90,7 @@ export function WorkoutEditor({ exercises, onChange, mode, previous }: Props) {
         const ss = we.supersetId
         const ssStart = ss && exercises[i - 1]?.supersetId !== ss
         return (
-          <div key={we.uid} className={`card${ss ? ' superset' : ''}`} style={{ marginTop: ss && !ssStart ? 4 : 12 }}>
+          <div key={we.uid} id={`we-${we.uid}`} className={`card${ss ? ' superset' : ''}`} style={{ marginTop: ss && !ssStart ? 4 : 12 }}>
             {ssStart && <div className="ss-label">SUPERSET</div>}
             <div className="row">
               <ExerciseThumb ex={ex} />
